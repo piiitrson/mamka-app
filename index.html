@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Kvíz">
+    <link rel="apple-touch-icon" href="photos/logo.png">
+    <link rel="icon" type="image/png" href="photos/logo.png">
+    <title>Kvíz ve stylu Duolingo</title>
+    <style>
+        :root {
+            --bg-dark: #131f24;
+            --card-bg: #131f24;
+            --border-color: #37464f;
+            --text-main: #ffffff;
+            --text-muted: #70808b;
+            --green: #58cc02;
+            --green-dark: #46a302;
+            --green-bg: #203b14;
+            --red: #ff4b4b;
+            --red-dark: #ea2b2b;
+            --red-bg: #3b1414;
+            --blue: #1cb0f6;
+            --blue-dark: #1899d6;
+            --btn-disabled: #37464f;
+            --btn-disabled-text: #52656d;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: #0b1417;
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 440px;
+            height: 100vh;
+            max-height: 860px;
+            background-color: var(--bg-dark);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+        }
+
+        @media (min-width: 500px) {
+            .app-container {
+                height: 820px;
+                border-radius: 20px;
+                border: 2px solid #202f36;
+            }
+        }
+
+        /* Horní lišta */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 24px 10px;
+            height: 76px;
+        }
+
+        .top-left {
+            display: flex;
+            align-items: center;
+        }
+
+        .mamka-icon {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 28px;
+            cursor: pointer;
+            padding: 4px 8px;
+            line-height: 1;
+            transition: color 0.2s;
+        }
+
+        .close-btn:hover {
+            color: var(--text-main);
+        }
+
+        .score-counters {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .counter {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .counter img {
+            width: 22px;
+            height: 22px;
+            object-fit: contain;
+        }
+
+        /* Obrazovky */
+        .screen {
+            display: none;
+            flex-direction: column;
+            flex: 1;
+            padding: 10px 24px 24px;
+            overflow-y: auto;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* Úvodní obrazovka */
+        .start-options {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-top: 60px;
+            margin-bottom: auto;
+        }
+
+        .option-btn {
+            width: 100%;
+            padding: 15px 18px;
+            background-color: var(--bg-dark);
+            border: 2px solid var(--border-color);
+            border-bottom: 4px solid var(--border-color);
+            border-radius: 16px;
+            color: var(--text-main);
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1.35;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-align: center;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background-color: #1c2c33;
+        }
+
+        .option-btn:active:not(:disabled) {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+        }
+
+        .option-btn.selected {
+            border-color: var(--blue);
+            border-bottom-color: var(--blue-dark);
+            background-color: #142a35;
+            color: var(--blue);
+        }
+
+        .option-btn.correct {
+            border-color: var(--green);
+            border-bottom-color: var(--green-dark);
+            background-color: #182c12;
+            color: var(--green);
+        }
+
+        .option-btn.wrong {
+            border-color: var(--red);
+            border-bottom-color: var(--red-dark);
+            background-color: #2c1414;
+            color: var(--red);
+        }
+
+        .option-btn.dimmed {
+            opacity: 0.45;
+        }
+
+        /* Kvízová obrazovka */
+        .character-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 6px;
+            margin-bottom: 24px;
+            min-height: 165px;
+        }
+
+        .character-img {
+            width: 120px;
+            height: 145px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+
+        .speech-bubble {
+            position: relative;
+            background-color: var(--bg-dark);
+            border: 2px solid var(--border-color);
+            border-radius: 16px;
+            padding: 14px 16px;
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1.35;
+            flex: 1;
+            text-align: left;
+            word-break: break-word;
+        }
+
+        .speech-bubble::before {
+            content: "";
+            position: absolute;
+            left: -12px;
+            top: 24px;
+            border-width: 10px 12px 10px 0;
+            border-style: solid;
+            border-color: transparent var(--border-color) transparent transparent;
+        }
+
+        .speech-bubble::after {
+            content: "";
+            position: absolute;
+            left: -9px;
+            top: 25px;
+            border-width: 9px 11px 9px 0;
+            border-style: solid;
+            border-color: transparent var(--bg-dark) transparent transparent;
+        }
+
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: auto;
+        }
+
+        /* Obrazovka výsledků */
+        .result-character-wrap {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 40px;
+            margin-bottom: 50px;
+        }
+
+        .result-character-wrap img {
+            width: 220px;
+            height: 240px;
+            object-fit: contain;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: auto;
+        }
+
+        .stat-card {
+            flex: 1;
+            border-radius: 16px;
+            padding: 3px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-card.green { background-color: var(--green); }
+        .stat-card.red { background-color: var(--red); }
+        .stat-card.blue { background-color: var(--blue); }
+
+        .stat-title {
+            text-align: center;
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 6px 4px;
+            color: #131f24;
+        }
+
+        .stat-body {
+            background-color: var(--bg-dark);
+            border-radius: 13px;
+            padding: 16px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 22px;
+            font-weight: 800;
+        }
+
+        .stat-card.green .stat-body { color: var(--green); }
+        .stat-card.red .stat-body { color: var(--red); }
+        .stat-card.blue .stat-body { color: var(--blue); }
+
+        .stat-body img {
+            width: 26px;
+            height: 26px;
+            object-fit: contain;
+        }
+
+        /* Spodní akční oblast / tlačítko POKRAČOVAT */
+        .bottom-area {
+            padding: 18px 24px 24px;
+            background-color: var(--bg-dark);
+            transition: background-color 0.2s ease;
+        }
+
+        .bottom-area.feedback-correct {
+            background-color: var(--green-bg);
+        }
+
+        .bottom-area.feedback-wrong {
+            background-color: var(--red-bg);
+        }
+
+        .feedback-header {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .feedback-header.show {
+            display: flex;
+        }
+
+        .feedback-header.correct {
+            color: var(--green);
+        }
+
+        .feedback-header.wrong {
+            color: var(--red);
+        }
+
+        .feedback-header img {
+            width: 28px;
+            height: 28px;
+            object-fit: contain;
+        }
+
+        .continue-btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            cursor: pointer;
+            background-color: var(--btn-disabled);
+            color: var(--btn-disabled-text);
+            border-bottom: 4px solid #263138;
+            transition: all 0.15s ease;
+        }
+
+        .continue-btn.ready {
+            background-color: var(--green);
+            color: #131f24;
+            border-bottom-color: var(--green-dark);
+        }
+
+        .continue-btn.ready-wrong {
+            background-color: var(--red);
+            color: #ffffff;
+            border-bottom-color: var(--red-dark);
+        }
+
+        .continue-btn:active:not(:disabled) {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Horní lišta -->
+    <div class="top-bar">
+        <div class="top-left">
+            <img src="photos/mamka.png" alt="Mamka" class="mamka-icon" id="mamkaIcon">
+            <button class="close-btn" id="closeBtn" style="display: none;" onclick="goToStart()">✕</button>
+        </div>
+        <div class="score-counters" id="scoreCounters">
+            <div class="counter">
+                <img src="photos/spravne.PNG" alt="Správně">
+                <span id="correctCount">0</span>
+            </div>
+            <div class="counter">
+                <img src="photos/spatne.PNG" alt="Špatně">
+                <span id="wrongCount">0</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Obrazovka 1: Výběr počtu otázek -->
+    <div class="screen active" id="startScreen">
+        <div class="start-options" id="countOptions">
+            <button class="option-btn" onclick="selectQuestionCount(10, this)">10 otázek</button>
+            <button class="option-btn" onclick="selectQuestionCount(20, this)">20 otázek</button>
+            <button class="option-btn" onclick="selectQuestionCount(30, this)">30 otázek</button>
+            <button class="option-btn" onclick="selectQuestionCount(40, this)">40 otázek</button>
+            <button class="option-btn" onclick="selectQuestionCount(50, this)">50 otázek</button>
+            <button class="option-btn" onclick="selectQuestionCount(60, this)">60 otázek</button>
+        </div>
+    </div>
+
+    <!-- Obrazovka 2, 3, 4: Otázka -->
+    <div class="screen" id="quizScreen">
+        <div class="character-row">
+            <img src="photos/neutral.PNG" alt="Postavička" class="character-img" id="characterImg">
+            <div class="speech-bubble" id="questionText">otázka</div>
+        </div>
+        <div class="quiz-options" id="quizOptions"></div>
+    </div>
+
+    <!-- Obrazovka 5: Výsledky -->
+    <div class="screen" id="resultScreen">
+        <div class="result-character-wrap">
+            <img src="photos/neutral.PNG" alt="Postavička">
+        </div>
+        <div class="stats-row">
+            <div class="stat-card green">
+                <div class="stat-title">Správně</div>
+                <div class="stat-body">
+                    <img src="photos/spravne.PNG" alt="Správně">
+                    <span id="finalCorrect">x0</span>
+                </div>
+            </div>
+            <div class="stat-card red">
+                <div class="stat-title">Špatně</div>
+                <div class="stat-body">
+                    <img src="photos/spatne.PNG" alt="Špatně">
+                    <span id="finalWrong">x0</span>
+                </div>
+            </div>
+            <div class="stat-card blue">
+                <div class="stat-title">Čas</div>
+                <div class="stat-body">
+                    <span style="font-size: 20px;">⏱</span>
+                    <span id="finalTime">0:00</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Spodní lišta s tlačítkem -->
+    <div class="bottom-area" id="bottomArea">
+        <div class="feedback-header" id="feedbackHeader">
+            <img src="photos/spravne.PNG" id="feedbackIcon" alt="">
+            <span id="feedbackText">Výborně!</span>
+        </div>
+        <button class="continue-btn" id="continueBtn" onclick="handleContinue()" disabled>POKRAČOVAT</button>
+    </div>
+</div>
+
+<script>
+    const allQuestions = [
+        { q: "Jaký je přibližný podíl krevních elementů (hematokrit) u zdravého dospělého muže?", options: ["20–30 %", "40–50 %", "65–75 %"], correct: 1 },
+        { q: "Kde probíhá hlavní krvetvorba u dospělého člověka?", options: ["Ve slezině", "V červené kostní dřeni", "V thymu"], correct: 1 },
+        { q: "Jak se nazývá multipotentní buňka, ze které vznikají všechny krevní řady?", options: ["Hematopoetická kmenová buňka", "Retikulocyt", "Megakaryocyt"], correct: 0 },
+        { q: "Který hormon primárně stimuluje erytropoézu?", options: ["Trombopoetin", "Erytropoetin", "Hepcidin"], correct: 1 },
+        { q: "Kolik procent objemu krve tvoří krevní plazma?", options: ["Asi 55 %", "Asi 25 %", "Asi 80 %"], correct: 0 },
+        { q: "Jaký je hlavní rozdíl mezi plazmou a sérem?", options: ["Sérum neobsahuje elektrolyty", "Sérum neobsahuje fibrinogen a další koagulační faktory", "Plazma neobsahuje albumin"], correct: 1 },
+        { q: "Kde se u zdravého dospělého člověka tvoří většina erytropoetinu?", options: ["V játrech", "V ledvinách", "V kostní dřeni"], correct: 1 },
+        { q: "Jaký protein reguluje systémový metabolismus železa blokací ferroportinu?", options: ["Transferin", "Hepcidin", "Haptoglobin"], correct: 1 },
+        { q: "Jaká je zásobní forma železa v buňkách?", options: ["Feritin", "Transferin", "Myoglobin"], correct: 0 },
+        { q: "Který transportní protein přenáší železo v krevní plazmě?", options: ["Ceruloplazmin", "Transferin", "Albumin"], correct: 1 },
+        { q: "Jaká je přibližná životnost erytrocytu v krevním oběhu?", options: ["30–40 dní", "100–120 dní", "200–240 dní"], correct: 1 },
+        { q: "Má zralý lidský erytrocyt buněčné jádro?", options: ["Ano", "Ne", "Pouze u žen"], correct: 1 },
+        { q: "Jak se nazývá mladý bezjaderný erytrocyt obsahující zbytky RNA?", options: ["Megaloblast", "Retikulocyt", "Drepanocyt"], correct: 1 },
+        { q: "Kolik podjednotek má molekula hemoglobinu A (HbA)?", options: ["2", "4", "6"], correct: 1 },
+        { q: "Jaké řetězce tvoří hemoglobin A (HbA)?", options: ["α2β2", "α2γ2", "α2δ2"], correct: 0 },
+        { q: "Který hemoglobin převládá u plodu?", options: ["HbA2", "HbF", "HbS"], correct: 1 },
+        { q: "Jaký parametr vyjadřuje anizocytózu (šířku distribuce objemu erytrocytů)?", options: ["MCV", "RDW", "MCH"], correct: 1 },
+        { q: "Co znamená zkratka MCV?", options: ["Střední objem erytrocytu", "Střední koncentrace hemoglobinu", "Počet retikulocytů"], correct: 0 },
+        { q: "Kde probíhá fyziologická destrukce starých erytrocytů?", options: ["V plicích", "V monocyto-makrofágovém systému (zejména slezina)", "V ledvinových tubulech"], correct: 1 },
+        { q: "Na jaký produkt se rozkládá hemová část hemoglobinu po uvolnění železa?", options: ["Bilirubin", "Ureu", "Kreatinin"], correct: 0 },
+        { q: "Jaká je nejčastější příčina anémie celosvětově?", options: ["Nedostatek vitaminu B12", "Sideropenie (nedostatek železa)", "Srpkovitá anémie"], correct: 1 },
+        { q: "Jaký typ anémie je typický pro nedostatek železa?", options: ["Makrocytární hyperchromní", "Mikrocytární hypochromní", "Normocytární normochromní"], correct: 1 },
+        { q: "Který vitamin je nezbytný pro syntézu DNA a jeho deficit vede k megaloblastové anémii?", options: ["Vitamin K", "Vitamin B12 (kobalamin)", "Vitamin D"], correct: 1 },
+        { q: "Co je perniciózní anémie?", options: ["Autoimunitní gastritida vedoucí k deficitu vnitřního faktoru a B12", "Vrozená porucha syntézy hemu", "Akutní posthemoragická anémie"], correct: 0 },
+        { q: "Který laboratorní nález je typický pro intravaskulární hemolýzu?", options: ["Vysoký haptoglobin", "Nízký/nedetekovatelný haptoglobin", "Nízké LDH"], correct: 1 },
+        { q: "Jaká mutace způsobuje srpkovitou anémii (HbS)?", options: ["Substituce v β-globinovém řetězci", "Delece α-globinového genu", "Trizomie 21. chromozomu"], correct: 0 },
+        { q: "Co je talasémie?", options: ["Porucha srážení krve", "Kvantitativní porucha syntézy globinových řetězců", "Autoimunitní trombocytopenie"], correct: 1 },
+        { q: "Který test prokazuje imunitně zprostředkovanou vazbu protilátek na erytrocyty?", options: ["Coombsův (antiglobulinový) test", "Quickův test", "Schillingův test"], correct: 0 },
+        { q: "Jaká anémie je charakteristická nízkým sérovým železem, nízkým transferinem a normálním/vyšším feritinem?", options: ["Anémie chronických chorob", "Sideropenická anémie", "Aplastická anémie"], correct: 0 },
+        { q: "Co je pancytopenie?", options: ["Nadbytek všech krevních řad", "Snížení erytrocytů, leukocytů i trombocytů", "Zvýšení pouze eozinofilů"], correct: 1 },
+        { q: "Který leukocyt je nejpočetnější u zdravého dospělého člověka?", options: ["Lymfocyt", "Neutrofilní segment", "Monocyt"], correct: 1 },
+        { q: "Jak se nazývá výrazný pokles neutrofilů pod kritickou hranici (typicky < 0,5 × 10⁹/l)?", options: ["Leukocytóza", "Agranulocytóza / těžká neutropenie", "Trombocytóza"], correct: 1 },
+        { q: "Které buňky se podílejí především na obraně proti parazitům a alergickým reakcím?", options: ["Eozinofily", "Erytrocyty", "Retikulocyty"], correct: 0 },
+        { q: "Co obsahují granula bazofilů a žírných buněk?", options: ["Hemoglobin", "Histamin a heparin", "Myelin"], correct: 1 },
+        { q: "Na co se v tkáních diferencují monocyty?", options: ["Na plazmatické buňky", "Na makrofágy", "Na megakaryocyty"], correct: 1 },
+        { q: "Které lymfocyty se po aktivaci mění na plazmatické buňky produkující protilátky?", options: ["T-lymfocyty", "B-lymfocyty", "NK buňky"], correct: 1 },
+        { q: "Co znamená „posun doleva“ v krevním obraze?", options: ["Zvýšený podíl nezralých forem neutrofilů (např. tyčí)", "Pokles všech lymfocytů", "Posun krevní skupiny na Rh-"], correct: 0 },
+        { q: "Který znak je typický pro infekční mononukleózu?", options: ["Atypické (reaktivní) lymfocyty", "Schistocyty", "Howell-Jollyho tělíska"], correct: 0 },
+        { q: "Jak se nazývá nádorové onemocnění charakterizované nekontrolovanou proliferací nezralých krevních buněk?", options: ["Leukémie", "Hemofilie", "Polyglobulie"], correct: 0 },
+        { q: "Co jsou Auerovy tyče?", options: ["Inkluze typické pro myeloidní blasty (zejména AML)", "Srážecí vlákna fibrinu", "Fragmenty trombocytů"], correct: 0 },
+        { q: "Z jakých buněk se odštěpují krevní destičky (trombocyty)?", options: ["Z erytroblastů", "Z megakaryocytů", "Z monoblastů"], correct: 1 },
+        { q: "Jaká je přibližná životnost trombocytu?", options: ["24 hodin", "7–10 dní", "60 dní"], correct: 1 },
+        { q: "Který faktor stabilizuje destičkovou zátku a chrání faktor VIII?", options: ["von Willebrandův faktor (vWF)", "Fibrinogen", "Antitrombin III"], correct: 0 },
+        { q: "Které koagulační faktory jsou závislé na vitaminu K?", options: ["I, V, VIII, XIII", "II, VII, IX, X", "III, IV, VI, XII"], correct: 1 },
+        { q: "Co primárně sleduje test PT / INR (Quickův test)?", options: ["Zevní (a společnou) koagulační cestu", "Pouze funkci trombocytů", "Fibrinolýzu"], correct: 0 },
+        { q: "Co primárně sleduje aPTT?", options: ["Vnitřní (a společnou) koagulační cestu", "Pouze hladinu fibrinogenu", "Krevní skupinu AB0"], correct: 0 },
+        { q: "Který faktor chybí nebo je deficitní u hemofilie A?", options: ["Faktor VIII", "Faktor IX", "Faktor XI"], correct: 0 },
+        { q: "Jak se nazývá enzym, který štěpí fibrin (fibrinolýza)?", options: ["Trombin", "Plazmin", "Kalikrein"], correct: 1 },
+        { q: "Jaké protilátky má člověk s krevní skupinou A v plazmě?", options: ["Anti-A", "Anti-B", "Žádné"], correct: 1 },
+        { q: "Co je nejčastější příčinou vrozené trombofilie v evropské populaci?", options: ["Leidenská mutace faktoru V", "Deficit faktoru XIII", "Afibrinogenémie"], correct: 0 },
+        { q: "Který koagulační faktor chybí nebo je snížený u hemofilie B?", options: ["Faktor VII", "Faktor IX", "Faktor X"], correct: 1 },
+        { q: "Jak se nazývá vrozená porucha, u níž je snížená hladina nebo funkce faktoru XI?", options: ["Hemofilie C", "Glanzmannova trombastenie", "Bernard-Soulierův syndrom"], correct: 0 },
+        { q: "Který lék je přímým antagonistou vitaminu K?", options: ["Warfarin", "Dabigatran", "Klopidogrel"], correct: 0 },
+        { q: "Jaký je hlavní mechanismus účinku nefrakcionovaného heparinu (UFH)?", options: ["Aktivace antitrombinu III (zejména proti IIa a Xa)", "Blokáda receptoru P2Y12", "Inhibice cyklooxygenázy-1"], correct: 0 },
+        { q: "Které antikoagulancium je přímým inhibitorem trombinu (faktoru IIa)?", options: ["Apixaban", "Dabigatran", "Rivaroxaban"], correct: 1 },
+        { q: "Které léky patří mezi přímé inhibitory faktoru Xa?", options: ["Apixaban a rivaroxaban", "Prasugrel a tikagrelor", "Altepláza a tenektepláza"], correct: 0 },
+        { q: "Kterým antidotem se cíleně ruší účinek dabigatranu?", options: ["Idarucizumabem", "Protaminsulfátem", "Vitaminem K"], correct: 0 },
+        { q: "Jaké je hlavní antidotum pro předávkování heparinem?", options: ["Protaminsulfát", "Kyselina tranexamová", "Desmopresin"], correct: 0 },
+        { q: "Který lék je antifibrinolytikum (inhibitor aktivace plazminogenu)?", options: ["Kyselina tranexamová", "Fondaparinux", "Enoxaparin"], correct: 0 },
+        { q: "Jaký je mechanismus účinku kyseliny acetylsalicylové (ASA) v nízké dávce?", options: ["Nevratná inhibice COX-1 v trombocytech", "Přímá inhibice faktoru Xa", "Stimulace tvorby plazminu"], correct: 0 },
+        { q: "Které léky blokují destičkový receptor P2Y12?", options: ["Klopidogrel a tikagrelor", "Warfarin a acenokumarol", "Abciximab a eptifibatid"], correct: 0 },
+        { q: "Co je HIT (heparinem indukovaná trombocytopenie)?", options: ["Imunitně zprostředkovaný pokles trombocytů s paradoxním rizikem trombózy", "Vrozený nedostatek trombopoetinu", "Fyziologický pokles trombocytů po transfuzi"], correct: 0 },
+        { q: "Který laboratorní parametr se používá k monitorování léčby warfarinem?", options: ["INR (PT)", "D-dimery", "Retikulocyty"], correct: 0 },
+        { q: "Co jsou D-dimery?", options: ["Produkty štěpení síťovaného fibrinu plazminem", "Prekurzory hemoglobinu", "Protilátky proti erytrocytům"], correct: 0 },
+        { q: "Který stav je typickým spouštěčem akutní DIC (diseminované intravaskulární koagulace)?", options: ["Sepse, polytrauma nebo porodnické komplikace", "Deficit železa v potravě", "Krevní skupina 0 negativní"], correct: 0 },
+        { q: "Jaký laboratorní obraz je typický pro rozvinutou DIC?", options: ["Prodloužené PT i aPTT, nízký fibrinogen, nízké trombocyty, vysoké D-dimery", "Zkrácené PT, extrémně vysoký fibrinogen, vysoké trombocyty", "Izolované zvýšení MCV"], correct: 0 },
+        { q: "Která mutace kromě Leidenské mutace faktoru V patří mezi hlavní vrozené trombofilie?", options: ["Mutace protrombinu G20210A", "Mutace genu pro β-globin", "Mutace BCR-ABL1"], correct: 0 },
+        { q: "Který přirozený antikoagulační systém vyžaduje kofaktor protein S?", options: ["Aktivovaný protein C", "Hepcidin", "Haptoglobin"], correct: 0 },
+        { q: "Co je antifosfolipidový syndrom (APS)?", options: ["Získaná trombofilie spojená s antifosfolipidovými protilátkami", "Vrozená aplazie thymu", "Porucha syntézy myoglobinu"], correct: 0 },
+        { q: "Jak se nazývá vrozená porucha receptoru GPIIb/IIIa na trombocytech?", options: ["Glanzmannova trombastenie", "Bernard-Soulierův syndrom", "Paroxysmální noční hemoglobinurie"], correct: 0 },
+        { q: "Který antigen určuje krevní skupinu A?", options: ["N-acetylgalaktosamin na konci oligosacharidového řetězce", "D-galaktóza bez modifikace", "Faktor VIII"], correct: 0 },
+        { q: "Který antigen určuje krevní skupinu B?", options: ["D-galaktóza na konci řetězce", "Fibrinogen", "Transferin"], correct: 0 },
+        { q: "Které protilátky má člověk se skupinou 0 v krevní plazmě?", options: ["Anti-A i anti-B", "Pouze anti-A", "Žádné"], correct: 0 },
+        { q: "Které protilátky má člověk se skupinou AB v plazmě?", options: ["Žádné (anti-A ani anti-B)", "Anti-A i anti-B", "Pouze anti-D"], correct: 0 },
+        { q: "Který antigen je nejvýznamnější v systému Rh (RhD)?", options: ["Antigen D", "Antigen Kell", "Antigen Duffy"], correct: 0 },
+        { q: "Co je to akutní hemolytická transfuzní reakce?", options: ["Rychlá destrukce transfundovaných erytrocytů (často při záměně AB0)", "Alergická kopřivka po podání plazmy", "Pozdní vzestup feritinu"], correct: 0 },
+        { q: "Co znamená zkratka TRALI?", options: ["Transfuzí vyvolané akutní poškození plic", "Transfuzí vyvolaná hyperkalémie", "Chronická trombocytopenie po transfuzi"], correct: 0 },
+        { q: "Co znamená zkratka TACO?", options: ["Oběhové přetížení spojené s transfuzí", "Autoimunitní hemolýza po očkování", "Nedostatek vitaminu B12"], correct: 0 },
+        { q: "Jak se nazývá zkouška slučitelnosti před transfuzí erytrocytů?", options: ["Křížová zkouška (test kompatibility)", "Schirmerův test", "Coombsův nepřímý test na moči"], correct: 0 },
+        { q: "Jaká plazma je univerzální pro dospělé příjemce při nutnosti okamžité transfuze (pokud není známa skupina)?", options: ["AB", "0", "A"], correct: 0 },
+        { q: "Jaké erytrocyty se volí jako nouzové, pokud není známa krevní skupina příjemce?", options: ["0 negativní (dle lokálních doporučení a dostupnosti)", "AB pozitivní", "B pozitivní"], correct: 0 },
+        { q: "Co je to hemolytické onemocnění novorozence (HDN)?", options: ["Imunitní rozpad erytrocytů plodu/novorozence mateřskými protilátkami", "Vrozený nedostatek trombocytů u matky", "Deficit faktoru IX u otce"], correct: 0 },
+        { q: "Jak se preventivně snižuje riziko RhD aloimunizace u RhD negativní těhotné ženy?", options: ["Podáním anti-D imunoglobulinu", "Transfuzí čerstvě zmražené plazmy", "Podáním železa per os"], correct: 0 },
+        { q: "Co je to autologní transfuze?", options: ["Podání vlastní krve pacienta", "Podání krve od cizího dárce", "Podání koncentrátu fibrinogenu"], correct: 0 },
+        { q: "Jaká je hlavní funkce čerstvě zmražené plazmy (FFP)?", options: ["Doplnění koagulačních faktorů", "Zvýšení počtu retikulocytů", "Léčba sideropenie"], correct: 0 },
+        { q: "Při jaké teplotě se běžně skladují erytrocytární koncentráty v chladničce?", options: ["2–6 °C", "-20 °C", "37 °C"], correct: 0 },
+        { q: "Při jaké teplotě a za jakého pohybu se běžně skladují trombocytární koncentráty?", options: ["20–24 °C za stálého šetrného třepání", "2–6 °C v klidu", "-80 °C"], correct: 0 },
+        { q: "Jak se nazývá odstranění leukocytů z transfuzního přípravku?", options: ["Leukodeplece", "Iradiace", "Kryoprezervace"], correct: 0 },
+        { q: "Proč se u vybraných rizikových pacientů provádí ozáření (iradiace) transfuzních přípravků?", options: ["K prevenci potransfuzní reakce štěpu proti hostiteli (TA-GVHD)", "Ke zvýšení obsahu železa", "Ke zkrácení doby expirace"], correct: 0 },
+        { q: "Který krevní systém zahrnuje antigeny K (Kell) a k?", options: ["Kell systém", "Lewis systém", "MNS systém"], correct: 0 },
+        { q: "Jaká chromozomální translokace je typická pro chronickou myeloidní leukémii (CML)?", options: ["t(9;22) – Filadelfský chromozom", "t(15;17)", "t(8;14)"], correct: 0 },
+        { q: "Jaký fúzní gen vzniká při translokaci t(9;22)?", options: ["BCR-ABL1", "PML-RARA", "MYC-IGH"], correct: 0 },
+        { q: "Která mutace je nejčastější u pravé polycytémie (PV)?", options: ["JAK2 V617F", "TP53", "NPM1"], correct: 0 },
+        { q: "Co je typické pro pravou polycytémii (PV)?", options: ["Zvýšená erytropoéza nezávislá na EPO, často s leukocytózou a trombocytózou", "Izolovaná aplazie kostní dřeně", "Deficit faktoru VIII"], correct: 0 },
+        { q: "Jak se nazývá chronické myeloproliferativní onemocnění s výraznou fibrózou dřeně a „slzičkovitými“ erytrocyty?", options: ["Primární myelofibróza", "Esenciální trombocytémie", "Akutní promyelocytární leukémie"], correct: 0 },
+        { q: "Co je esenciální trombocytémie (ET)?", options: ["Trvalé zvýšení počtu trombocytů při vyloučení reaktivních a jiných příčin", "Nedostatek krevních destiček pod 10 × 10⁹/l", "Nádor plazmatických buněk"], correct: 0 },
+        { q: "Jaká je minimální hranice blastů v kostní dřeni nebo periferní krvi pro diagnózu akutní leukémie (dle klasických kritérií)?", options: ["20 % (s výjimkou některých specifických genetických jednotek)", "1 %", "80 %"], correct: 0 },
+        { q: "Která akutní leukémie je silně asociována s translokací t(15;17) a rizikem DIC?", options: ["Akutní promyelocytární leukémie (APL)", "Chronická lymfatická leukémie (CLL)", "Vlasatobuněčná leukémie"], correct: 0 },
+        { q: "Jaký typ buněk se hromadí u chronické lymfatické leukémie (CLL)?", options: ["Klonální malé zralé B-lymfocyty", "Megakaryoblasty", "Eozinofilní myelocyty"], correct: 0 },
+        { q: "Jak se nazývá „stínování“ lymfocytů v nátěru periferní krve typické pro CLL?", options: ["Gumprechtovy stíny", "Heinzova tělíska", "Pappenheimerova tělíska"], correct: 0 },
+        { q: "Co je mnohočetný myelom?", options: ["Maligní proliferace klonálních plazmatických buněk v kostní dřeni", "Nádor erytropoetických buněk sleziny", "Virová infekce megakaryocytů"], correct: 0 },
+        { q: "Jaká zkratka shrnuje typické orgánové projevy mnohočetného myelomu?", options: ["CRAB (kalcium, renální postižení, anémie, kostní léze)", "TORCH", "FAST"], correct: 0 },
+        { q: "Jak se nazývá monoklonální imunoglobulin produkovaný myelomovými buňkami?", options: ["Paraprotein (M-komponenta)", "Kryoglobulin", "Fibrinogen"], correct: 0 },
+        { q: "Co jsou Bence-Jonesovy bílkoviny?", options: ["Monoklonální lehké řetězce imunoglobulinů v moči", "Glykované hemoglobiny", "Koagulační faktory"], correct: 0 },
+        { q: "Který lymfom je charakterizován přítomností Reed-Sternbergových buněk?", options: ["Hodgkinův lymfom", "Burkittův lymfom", "Folikulární lymfom"], correct: 0 },
+        { q: "Která translokace je typická pro Burkittův lymfom?", options: ["t(8;14) s aktivací MYC", "t(11;14)", "t(14;18)"], correct: 0 },
+        { q: "Co je Waldenströmova makroglobulinémie?", options: ["Lymfoplazmocytární lymfom produkující monoklonální IgM", "Akutní myeloidní leukémie", "Vrozená spherocytóza"], correct: 0 },
+        { q: "Jaký je hlavní klinický důsledek vysoké hladiny IgM u Waldenströmovy makroglobulinémie?", options: ["Syndrom hyperviskozity", "Sideropenie", "Deficit vitaminu K"], correct: 0 },
+        { q: "Co je to myelodysplastický syndrom (MDS)?", options: ["Neefektivní krvetvorba s cytopeniemi a rizikem transformace do AML", "Autoimunitní trombocytopenie po viróze", "Nedostatek kyseliny listové"], correct: 0 },
+        { q: "Jak se nazývají prstencové sideroblasty v kostní dřeni?", options: ["Erytroblasty s nadbytkem železa v mitochondriích kolem jádra", "Neutrofily s hypersegmentovaným jádrem", "Lymfocyty s vakuolami"], correct: 0 },
+        { q: "Který typ leukémie je nejčastější u dětí?", options: ["Akutní lymfoblastická leukémie (ALL)", "Chronická myeloidní leukémie (CML)", "Vlasatobuněčná leukémie"], correct: 0 },
+        { q: "Jak se nazývá postupné zvětšování lymfatických uzlin, jater a sleziny?", options: ["Lymfadenopatie a hepatosplenomegalie", "Trombocytopenie a leukopenie", "Anizocytóza a poikilocytóza"], correct: 0 },
+        { q: "Co jsou tzv. B-příznaky u lymfomů?", options: ["Horečka, noční pocení a nevysvětlitelný úbytek hmotnosti", "Žloutenka, tmavá moč a svědění kůže", "Epistaxe, hematurie a petechie"], correct: 0 },
+        { q: "Která metoda je zlatým standardem pro definitivní klasifikaci lymfomu?", options: ["Histologické a imunohistochemické vyšetření excidované uzliny", "Pouhý krevní obraz", "Vyšetření močového sedimentu"], correct: 0 },
+        { q: "Co je to splenektomie?", options: ["Chirurgické odstranění sleziny", "Punkce kostní dřeně", "Aferéza trombocytů"], correct: 0 },
+        { q: "Jaký je hlavní infekční rizikový profil po splenektomii?", options: ["Zvýšené riziko fulminantních infekcí opouzdřenými bakteriemi", "Výhradně plísňové infekce nehtů", "Nízké riziko bakteriálních infekcí"], correct: 0 },
+        { q: "Které očkování je doporučeno u pacientů po splenektomii?", options: ["Proti pneumokokům, meningokokům a Haemophilus influenzae typu b", "Pouze proti vzteklině", "Žádné očkování není vhodné"], correct: 0 },
+        { q: "Co je to transplantace krvetvorných kmenových buněk (HSCT)?", options: ["Obnova krvetvorby po myeloablativní/redukované přípravě", "Podání koncentrátu fibrinogenu", "Diagnostická trepanobiopsie"], correct: 0 },
+        { q: "Jaký je rozdíl mezi autologní a alogenní HSCT?", options: ["Autologní využívá vlastní buňky pacienta, alogenní buňky dárce", "Alogenní nevyžaduje imunosupresi", "Autologní vždy způsobuje GVHD"], correct: 0 },
+        { q: "Co je GVHD (reakce štěpu proti hostiteli)?", options: ["Imunitní reakce dárcovských lymfocytů proti tkáním příjemce", "Odmítnutí transfuze erytrocytů protilátkami anti-A", "Nedostatek erytropoetinu u selhání ledvin"], correct: 0 },
+        { q: "Jak se nazývá přítomnost erytrocytů různých velikostí?", options: ["Anizocytóza", "Polychromázie", "Basofilní tečkování"], correct: 0 },
+        { q: "Jak se nazývá přítomnost erytrocytů různých tvarů?", options: ["Poikilocytóza", "Leukocytóza", "Trombocytóza"], correct: 0 },
+        { q: "Co jsou schistocyty?", options: ["Fragmentované erytrocyty (např. při mikroangiopatické hemolýze)", "Velké zralé monocyty", "Granula v eozinofilech"], correct: 0 },
+        { q: "Co jsou Howell-Jollyho tělíska?", options: ["Zbytky DNA v erytrocytech (často po splenektomii / hyposplenismu)", "Srážecí vlákna trombinu", "Zbytky hladkého endoplazmatického retikula"], correct: 0 },
+        { q: "Co jsou Heinzova tělíska?", options: ["Precipitáty denaturovaného hemoglobinu (např. u deficitu G6PD)", "Krystaly kyseliny močové", "Jádra megakaryocytů"], correct: 0 },
+        { q: "Jaká enzymopatie erytrocytů vede k epizodám hemolýzy po oxidačním stresu?", options: ["Deficit glukózo-6-fosfátdehydrogenázy (G6PD)", "Deficit laktátdehydrogenázy", "Deficit faktorů VIII a IX"], correct: 0 },
+        { q: "Jak se nazývá vrozená porucha membrány erytrocytů s kulovitými buňkami?", options: ["Dědičná sférocytóza", "Perniciózní anémie", "Fanconiho anémie"], correct: 0 },
+        { q: "Jaký je typický nález u megaloblastové anémie v periferním nátěru?", options: ["Makroovalocyty a hypersegmentované neutrofily", "Schistocyty a sférocyty", "Rouleaux formace s plazmocyty"], correct: 0 },
+        { q: "Co znamená „penízkování“ (rouleaux) erytrocytů?", options: ["Řazení erytrocytů do „sloupečků“ (často při hyperproteinémii / paraproteinémii)", "Shlukování trombocytů kolem monocytů", "Agrese leukocytů v kapiláře"], correct: 0 },
+        { q: "Které antikoagulantium se používá v odběrových zkumavkách pro krevní obraz (CBC)?", options: ["K₂EDTA / K₃EDTA", "Citrát sodný v poměru 1:9", "Fluorid sodný"], correct: 0 },
+        { q: "Které antikoagulantium se standardně používá pro koagulační vyšetření (PT, aPTT)?", options: ["Citrát sodný (typicky 3,2 % / 0,109 M)", "EDTA", "Heparin lithný"], correct: 0 },
+        { q: "Co je pseudotrombocytopenie?", options: ["Falešně nízký počet trombocytů v přístroji (nejčastěji vlivem EDTA shluků)", "Vrozené chybění megakaryocytů", "Zvýšení počtu trombocytů po jídle"], correct: 0 },
+        { q: "Jak se obvykle ověřuje pseudotrombocytopenie?", options: ["Mikroskopickým hodnocením nátěru a případně odběrem do citrátu/jiného antikoagulancia", "Podáním vitaminu K", "Opakováním sedimentace FW"], correct: 0 },
+        { q: "Co vyšetřuje průtoková cytometrie (flow cytometry) v hematologii?", options: ["Imunofenotypizaci buněk podle povrchových a vnitrobuněčných znaků", "Rychlost srážení plazmy v sekundách", "Celkový obsah železa v játrech"], correct: 0 },
+        { q: "K čemu slouží trepanobiopsie kostní dřeně?", options: ["K hodnocení architektury, buněčnosti, fibrózy a infiltrace dřeně", "Ke stanovení krevní skupiny AB0", "K měření hladiny D-dimerů"], correct: 0 },
+        { q: "Co je to aspirace kostní dřeně (sternální/cristální punkce)?", options: ["Odběr tekuté dřeně pro cytologii a genetická/cytometrická vyšetření", "Odstranění sleziny", "Vyšetření koagulačních časů"], correct: 0 },
+        { q: "Jaký parametr nejlépe odliší regenerační (reaktivní) dřeň od hyporegenerační při anémii?", options: ["Počet / index retikulocytů", "Hladina cholesterolu", "Krevní tlak"], correct: 0 },
+        { q: "Který marker hemolýzy je typicky zvýšený v séru?", options: ["Laktátdehydrogenáza (LDH)", "Troponin I", "Amyláza"], correct: 0 },
+        { q: "Který typ bilirubinu roste převážně při nekomplikované hemolýze?", options: ["Nekonjugovaný (nepřímý) bilirubin", "Pouze konjugovaný bilirubin", "Žádný bilirubin se nemění"], correct: 0 },
+        { q: "Co je paroxysmální noční hemoglobinurie (PNH)?", options: ["Získaná porucha GPI kotvy vedoucí ke zvýšené citlivosti erytrocytů ke komplementu", "Vrozený deficit faktoru VIII", "Chronická infekce erytrocytů"], correct: 0 },
+        { q: "Co je to aplastická anémie?", options: ["Hypocelulární kostní dřeň s pancytopenií", "Nadprodukce erytropoetinu ledvinami", "Zvýšená hladina fibrinogenu"], correct: 0 },
+        { q: "Která choroba je charakterizována přítomností Howell-Jollyho tělísek bez anamnézy operace?", options: ["Funkční asplenie / hyposplenismus", "Esenciální trombocytémie", "Deficit vitaminu B12"], correct: 0 },
+        { q: "Jak se nazývá zvýšený počet eozinofilů v krvi?", options: ["Eozinofilie", "Bazopenie", "Monocytopenie"], correct: 0 },
+        { q: "Který stav může vést k sekundární (reaktivní) erytrocytóze?", options: ["Chronická hypoxie (např. CHOPN, pobyt ve vysoké nadmořské výšce)", "Deficit železa", "Autoimunitní hemolýza"], correct: 0 },
+        { q: "Co je to kryoglobulinémie?", options: ["Přítomnost imunoglobulinů, které precipitují při nízkých teplotách", "Nedostatek vitaminu K", "Zvýšený počet retikulocytů po transfuzi"], correct: 0 },
+        { q: "Který koagulační test je typicky prodloužený při deficitu faktoru VIII (hemofilie A)?", options: ["aPTT", "INR", "Trombinový čas"], correct: 0 },
+        { q: "Jaký je hlavní rozdíl mezi petechiemi a velkými hlubokými hematomy v kloubech (hemartrózy)?", options: ["Petechie jsou typické pro poruchy destiček/cév, hemartrózy pro plazmatické koagulopatie", "Oba nálezy jsou výhradně při nedostatku železa", "Hemartrózy znamenají vždy krevní skupinu 0"], correct: 0 },
+        { q: "Co znamená zkratka ITP (imunitní trombocytopenie)?", options: ["Získaná destrukce a snížená tvorba trombocytů autoprotilátkami", "Vrozená porucha syntézy hemu", "Zvýšené srážení v žilním systému"], correct: 0 },
+        { q: "Jak se nazývá trombotická mikroangiopatie se závažným deficitem ADAMTS13?", options: ["Trombotická trombocytopenická purpura (TTP)", "Hemofilie B", "Pravá polycytémie"], correct: 0 },
+        { q: "Co je to ferokinetika / saturace transferinu?", options: ["Poměr sérového železa k celkové vazebné kapacitě železa (TIBC)", "Počet trombocytů v mikrolitru", "Doba krvácení po vpichu"], correct: 0 },
+        { q: "Jak se nazývá zvýšený počet erytrocytů v krevním obraze?", options: ["Erytropenie", "Erytrocytóza", "Leukopenie"], correct: 1 },
+        { q: "Která složka krevního obrazu udává průměrné množství hemoglobinu v jednom erytrocytu?", options: ["MCH", "MCHC", "RDW"], correct: 0 },
+        { q: "Co znamená zkratka MCHC?", options: ["Střední objem erytrocytu", "Střední koncentrace hemoglobinu v erytrocytu", "Počet trombocytů na litr"], correct: 1 },
+        { q: "Který parametr pomáhá odlišit sideropenickou anémii od talasemického traitu?", options: ["MCV a RDW spolu s hladinou feritinu", "Pouze aPTT", "Hodnota INR"], correct: 0 },
+        { q: "Jaká je typická hodnota feritinu u rozvinuté sideropenie (bez zánětu)?", options: ["Nízká", "Extrémně vysoká", "Vždy nad 1000 µg/l"], correct: 0 },
+        { q: "Který stav může falešně zvýšit hladinu feritinu i přes nedostatek železa?", options: ["Akutní nebo chronický zánět (protein akutní fáze)", "Dárcovství krve", "Deficit vitaminu K"], correct: 0 },
+        { q: "Jaká je hlavní příčina megaloblastové anémie kromě deficitu vitaminu B12?", options: ["Deficit kyseliny listové (folátu)", "Nadbytek vitaminu C", "Deficit faktoru XII"], correct: 0 },
+        { q: "Který neurologický příznak je typičtější pro deficit vitaminu B12 než pro deficit folátu?", options: ["Parestezie a poruchy hlubokého čití (funikulární myelóza)", "Izolovaná bolest hlavy po kávě", "Zelené zbarvení kůže"], correct: 0 },
+        { q: "Který metabolit roste v krvi/moči při deficitu vitaminu B12, ale ne u izolovaného deficitu folátu?", options: ["Kyselina methylmalonová", "Kyselina močová", "Kreatinin"], correct: 0 },
+        { q: "Co je to hemolyticko-uremický syndrom (HUS)?", options: ["Mikroangiopatická hemolytická anémie, trombocytopenie a akutní poškození ledvin", "Vrozený deficit faktoru VIII", "Chronická lymfatická leukémie"], correct: 0 },
+        { q: "Jaký je hlavní rozdíl mezi teplou a chladovou autoimunitní hemolytickou anémií?", options: ["Optimální teplota vazby autoprotilátek (37 °C vs. nízké teploty)", "Teplá AIHA postihuje jen trombocyty", "Chladová AIHA je vždy dědičná"], correct: 0 },
+        { q: "Které protilátky jsou nejčastější u teplé autoimunitní hemolytické anémie?", options: ["IgG", "IgE", "IgD"], correct: 0 },
+        { q: "Které protilátky jsou typické u chladové aglutininové choroby?", options: ["IgM", "IgA", "IgE"], correct: 0 },
+        { q: "Jak se nazývá erytrocyt s centrálním vyblednutím menším než obvykle a kulovitým tvarem?", options: ["Sférocyt", "Drepanocyt", "Target cell (terčovitý erytrocyt)"], correct: 0 },
+        { q: "Co jsou terčovité erytrocyty (codocyty)?", options: ["Erytrocyty s tmavým středem a prstencem (např. u talasémií a hepatopatií)", "Fragmentované destičky", "Nezralé monocyty"], correct: 0 },
+        { q: "Jaká porucha je typická pro Pappenheimerova tělíska?", options: ["Granula obsahující železo (siderozomy) v erytrocytech", "Shluky fibrinu v plazmě", "Zbytky jádra v neutrofilech"], correct: 0 },
+        { q: "Co je to basofilní tečkování erytrocytů?", options: ["Jemné modré tečky z agregovaných ribozomů (např. otrava olovem, talasémie)", "Zvýšený počet trombocytů", "Přítomnost protilátek anti-A"], correct: 0 },
+        { q: "Který krevní element se podílí na primární hemostáze?", options: ["Trombocyty a cévní stěna", "Pouze fibrinogen", "Eozinofily"], correct: 0 },
+        { q: "Jak se nazývá proces tvorby nerozpustné síťoviny fibrinu?", options: ["Sekundární hemostáza (koagulace)", "Erytropoéza", "Fagocytóza"], correct: 0 },
+        { q: "Který enzym přeměňuje fibrinogen na fibrin?", options: ["Trombin (faktor IIa)", "Hepcidin", "Kataláza"], correct: 0 },
+        { q: "Který faktor stabilizuje fibrinovou síť příčnými vazbami?", options: ["Faktor XIIIa", "Faktor VII", "Faktor V"], correct: 0 },
+        { q: "Jak se nazývá nejčastější vrozená krvácivá choroba?", options: ["von Willebrandova choroba", "Afibrinogenémie", "Glanzmannova trombastenie"], correct: 0 },
+        { q: "Který lék může u mírné hemofilie A a von Willebrandovy choroby krátkodobě zvýšit hladinu faktoru VIII a vWF?", options: ["Desmopresin (DDAVP)", "Warfarin", "Apixaban"], correct: 0 },
+        { q: "Který koagulační inhibitor se tvoří v játrech a neutralizuje trombin i faktor Xa?", options: ["Antitrombin", "Transferin", "Ceruloplazmin"], correct: 0 },
+        { q: "Jaký je hlavní rozdíl mezi LMWH (nízkomolekulární heparin) a UFH?", options: ["LMWH má předvídatelnější farmakokinetiku a silnější anti-Xa aktivitu", "LMWH se podává výhradně perorálně", "UFH nelze neutralizovat protaminsulfátem"], correct: 0 },
+        { q: "Který laboratorní test se používá k orientačnímu sledování LMWH, pokud je nutné (např. renální insuficience)?", options: ["Anti-Xa aktivita", "Počet retikulocytů", "Hladina haptoglobinu"], correct: 0 },
+        { q: "Který faktor je aktivován v zevní koagulační cestě tkáňovým faktorem?", options: ["Faktor VII", "Faktor XII", "Faktor IX"], correct: 0 },
+        { q: "Který faktor je součástí kontaktní (vnitřní) aktivace, ale jeho deficit obvykle nezpůsobuje krvácení?", options: ["Faktor XII", "Faktor VIII", "Faktor IX"], correct: 0 },
+        { q: "Co znamená zkratka VTE (venózní tromboembolismus)?", options: ["Hluboká žilní trombóza a plicní embolie", "Vrozená neutropenie", "Autoimunitní hemolýza"], correct: 0 },
+        { q: "Který test se používá k odlišení deficitu faktoru od přítomnosti inhibitoru (např. získaného inhibitoru FVIII)?", options: ["Korekční (míchací) test plazmy", "Sedimentace FW", "Test na okultní krvácení"], correct: 0 },
+        { q: "Jak se nazývá krvácení do kůže ve formě drobných teček do 2 mm?", options: ["Petechie", "Hemartróza", "Epistaxe"], correct: 0 },
+        { q: "Co je to purpura?", options: ["Větší splývající krevní výrony v kůži a sliznicích", "Zvýšená hladina draslíku v séru", "Nedostatek kyseliny listové"], correct: 0 },
+        { q: "Jak se nazývá krvácení z nosu?", options: ["Epistaxe", "Meléna", "Hemoptýza"], correct: 0 },
+        { q: "Který faktor je cílem přímých perorálních antikoagulancií se suffixem „-xaban“?", options: ["Faktor Xa", "Faktor IIa", "Faktor V"], correct: 0 },
+        { q: "Jaký je hlavní nežádoucí účinek všech antikoagulancií?", options: ["Krvácení", "Hypoglykémie", "Bradykardie"], correct: 0 },
+        { q: "Co je to trombocytopenie?", options: ["Snížený počet krevních destiček pod dolní referenční mez", "Zvýšený počet leukocytů", "Nízký hematokrit bez poklesu destiček"], correct: 0 },
+        { q: "Při jakém počtu trombocytů je typicky výrazně zvýšené riziko spontánního krvácení?", options: ["Pod 10–20 × 10⁹/l", "Nad 450 × 10⁹/l", "Kolem 250 × 10⁹/l"], correct: 0 },
+        { q: "Jak se nazývá získaná porucha funkce destiček při uremii?", options: ["Uremická trombocytopatie (dysfunkce trombocytů)", "Leidenská mutace", "Filadelfský chromozom"], correct: 0 },
+        { q: "Který vyšetřovací postup je nezbytný před podáním transfuze erytrocytů?", options: ["Ověření totožnosti pacienta a krevní skupiny, křížová zkouška", "Pouze měření tělesné teploty", "Vyšetření močového kultivačního nálezu"], correct: 0 },
+        { q: "Jaká je nejčastější příčina febrilní nehemolytické transfuzní reakce?", options: ["Cytokiny uvolněné v přípravku nebo protilátky proti leukocytům/HLA", "Nedostatek vitaminu D", "Vysoký krevní tlak dárce"], correct: 0 },
+        { q: "Co je to alergická transfuzní reakce?", options: ["Reakce na plazmatické bílkoviny dárce (např. kopřivka, vzácně anafylaxe)", "Pomalu se rozvíjející sideropenie", "Trombóza hlubokých žil"], correct: 0 },
+        { q: "Který přípravek se podává při akutním deficitu fibrinogenu?", options: ["Fibrinogenový koncentrát nebo kryoprecipitát (dle dostupnosti)", "Erytrocytární koncentrát", "Anti-D imunoglobulin"], correct: 0 },
+        { q: "Co je to aferéza?", options: ["Odběr vybrané složky krve s vrácením zbytku dárci/pacientovi", "Sterilizace odběrové jehly", "Barvení krevního nátěru"], correct: 0 },
+        { q: "Který antigen je důležitý u pacientů s deficitem IgA při riziku anafylaxe po transfuzi?", options: ["Imunoglobulin A (IgA)", "Faktor IX", "Haptoglobin"], correct: 0 },
+        { q: "Jak se nazývá transfuzní komplikace spojená s masivní transfuzí a poklesem ionizovaného vápníku?", options: ["Hypokalcémie (citrátová toxicita)", "Hyperkalcemie z železa", "Polyglobulie"], correct: 0 },
+        { q: "Co je to aloimunizace?", options: ["Tvorba protilátek proti cizím antigenům téhož druhu", "Tvorba autoprotilátek proti vlastním tkáním", "Vrozený nedostatek železa"], correct: 0 },
+        { q: "Která laboratorní metoda určuje krevní skupinu AB0 a RhD?", options: ["Aglutinační testy (gelová nebo mikrodestičková technika)", "Elektrokardiografie", "Spirometrie"], correct: 0 },
+        { q: "Co znamená zkratka DAT (přímý antiglobulinový test)?", options: ["Průkaz protilátek nebo komplementu navázaných přímo na erytrocytech pacienta", "Stanovení počtu trombocytů v moči", "Měření doby srážení v kapiláře"], correct: 0 },
+        { q: "Co znamená zkratka IAT (nepřímý antiglobulinový test)?", options: ["Průkaz volných protilátek proti erytrocytům v séru/plazmě", "Stanovení hladiny feritinu", "Počet megakaryocytů"], correct: 0 },
+        { q: "Jaké je hlavní riziko opakovaných transfuzí erytrocytů bez chelatace?", options: ["Sekundární hemochromatóza (přetížení železem)", "Hypotermie trvající měsíce", "Ztráta krevní skupiny 0"], correct: 0 },
+        { q: "Co je to imunitní trombocytopenická purpura (ITP) u dospělých?", options: ["Nejčastěji chronický průběh vyžadující individuální léčbu dle krvácení a počtu destiček", "Vždy vyléčitelná pouze antibiotiky", "Choroba výhradně novorozenců"], correct: 0 },
+        { q: "Který lék patří mezi první linii léčby akutního vzplanutí ITP?", options: ["Kortikosteroidy", "Warfarin", "Protaminsulfát"], correct: 0 },
+        { q: "Jak se nazývá nádorové onemocnění charakterizované přítomností „vlasatých“ B-lymfocytů?", options: ["Hairy cell leukemia (vlasatobuněčná leukémie)", "Chronická myeloidní leukémie", "Esenciální trombocytémie"], correct: 0 },
+        { q: "Který typ leukémie je spojen s rychlým nástupem a vysokým podílem nezralých blastů?", options: ["Akutní leukémie", "Chronická lymfatická leukémie", "Primární myelofibróza"], correct: 0 },
+        { q: "Co je to cytogenetika v hematologii?", options: ["Vyšetření chromozomů a jejich numerických/strukturálních změn", "Měření krevního tlaku", "Barvení močového sedimentu"], correct: 0 },
+        { q: "Co je to FISH (fluorescenční in situ hybridizace)?", options: ["Molekulárně-cytogenetická metoda k detekci specifických translokací/delecí", "Metoda počítání retikulocytů", "Způsob skladování plazmy"], correct: 0 },
+        { q: "Jak se nazývá léčba CML pomocí cílených inhibitorů tyrozinkinázy (TKI)?", options: ["Cílená biologická/molekulární léčba (např. imatinib)", "Pouze venepunkce", "Podávání vitaminu K"], correct: 0 },
+        { q: "Který výkon se používá u pravé polycytémie ke snížení hematokritu?", options: ["Venepunkce (flebotomie)", "Splenektomie jako první volba", "Hemodialýza"], correct: 0 },
+        { q: "Co je to leukemoidní reakce?", options: ["Výrazná reaktivní leukocytóza (často > 50 × 10⁹/l) napodobující leukémii", "Nedostatek všech krevních řad", "Vrozená porucha srážení"], correct: 0 },
+        { q: "Jak se nazývá nález nezralých myeloidních i erytroidních buněk v periferní krvi?", options: ["Leukoerytroblastóza", "Trombocytopenie", "Hypochromie"], correct: 0 },
+        { q: "Co je to myelofibróza?", options: ["Zmnožení kolagenních/retikulinových vláken v kostní dřeni", "Zvýšená hladina albuminozní moči", "Deficit faktoru VII"], correct: 0 },
+        { q: "Který orgán často přebírá krvetvorbu u pokročilé myelofibrózy (extramedulární hematopoéza)?", options: ["Slezina (a játra)", "Štítná žláza", "Močový měchýř"], correct: 0 },
+        { q: "Jak se nazývá lymfom s pomalým, indolentním průběhem a translokací t(14;18)?", options: ["Folikulární lymfom", "Burkittův lymfom", "Difuzní velkobuněčný B-lymfom"], correct: 0 },
+        { q: "Který lymfom je nejčastějším typem nehodgkinského lymfomu u dospělých?", options: ["Difuzní velkobuněčný B-lymfom (DLBCL)", "Hodgkinův lymfom", "Hairy cell leukemia"], correct: 0 },
+        { q: "Které vyšetření se používá ke stagingu a hodnocení léčebné odpovědi u FDG-avidních lymfomů?", options: ["PET/CT", "Spirometrie", "Audiometrie"], correct: 0 },
+        { q: "Co je to monoklonální gamapatie nejistého významu (MGUS)?", options: ["Přítomnost M-komponenty bez orgánového poškození splňujícího kritéria myelomu", "Akutní hemolytická krize", "Nedostatek vitaminu B12"], correct: 0 },
+        { q: "Jaká je hlavní příčina renálního selhání u mnohočetného myelomu?", options: ["Poškození tubulů lehkými řetězci (cast nephropathy), hyperkalcémie a dehydratace", "Deficit faktoru VIII", "Otrava železem"], correct: 0 },
+        { q: "Jak se nazývá přítomnost amyloidních fibril v tkáních (často u plazmocelulárních diskrazií)?", options: ["Amyloidóza", "Sférocytóza", "Neutropenie"], correct: 0 },
+        { q: "Co je to neutropenická horečka?", options: ["Akutní stav vyžadující okamžitou empirickou antibiotickou léčbu", "Běžné nachlazení bez rizika", "Zvýšení počtu trombocytů po cvičení"], correct: 0 },
+        { q: "Jaký růstový faktor stimuluje tvorbu neutrofilů?", options: ["G-CSF (granulocyte colony-stimulating factor)", "EPO", "Hepcidin"], correct: 0 },
+        { q: "Co je to agranulocytóza?", options: ["Extrémně nízký počet granulocytů (zejména neutrofilů)", "Zvýšená hladina hemoglobinu", "Přítomnost retikulocytů v moči"], correct: 0 },
+        { q: "Jaká je typická změna neutrofilů u sepse?", options: ["Toxická granulace a Döhleho tělíska", "Ztráta všech antigenů AB0", "Změna tvaru na srpek"], correct: 0 },
+        { q: "Co je to Pelger-Huëtova anomálie?", options: ["Vrozená (nebo získaná) hyposegmentace jader neutrofilů", "Nadbytek trombocytů", "Nedostatek transferinu"], correct: 0 },
+        { q: "Které buňky jsou typické pro chronickou myeloidní leukémii v periferní krvi?", options: ["Celé spektrum myeloidní řady včetně myelocytů a metamyelocytů", "Pouze zralé erytrocyty", "Plazmatické buňky s M-komponentou"], correct: 0 },
+        { q: "Jak se nazývá syndrom nádorového rozpadu (TLS)?", options: ["Metabolická komplikace po rozpadu nádorových buněk (hyperkalémie, hyperfosfatémie, hyperurikémie, hypokalcémie)", "Vrozený deficit faktoru IX", "Chronická sideropenie"], correct: 0 },
+        { q: "Co je to krevní nátěr (diferenciální rozpočet)?", options: ["Mikroskopické vyšetření morfologie krevních elementů", "Měření krevního tlaku v paži", "Stanovení hladiny glukózy"], correct: 0 },
+        { q: "Jaká je hlavní výhoda automatického analyzátoru krevního obrazu?", options: ["Rychlost, reprodukovatelnost a přesné počty buněk", "Nahrazuje nutnost morfologické kontroly u všech patologií", "Zjišťuje krevní skupinu z potu"], correct: 0 },
+        { q: "Co je to sedimentace erytrocytů (FW / ESR)?", options: ["Nespecifický ukazatel zánětu nebo změn plazmatických bílkovin", "Přímý test srážení krve", "Měření saturace kyslíkem"], correct: 0 },
+        { q: "Který faktor ovlivňuje FW (ESR) kromě fibrinogenu?", options: ["Počet a tvar erytrocytů (např. anémie ji zrychluje)", "Hladina draslíku v moči", "Krevní skupina Rh"], correct: 0 },
+        { q: "Co je to elektroforéza sérových bílkovin (ELFO)?", options: ["Oddělení bílkovin podle náboje a velikosti (albumin, α, β, γ frakce)", "Vyšetření genetické mutace JAK2", "Počítání trombocytů v komoře"], correct: 0 },
+        { q: "Jak se nazývá imunofixace?", options: ["Metoda k upřesnění typu těžkého a lehkého řetězce monoklonálního imunoglobulinu", "Sterilizace odběrové zkumavky", "Měření délky života erytrocytu"], correct: 0 },
+        { q: "Který parametr je součástí vyšetření metabolismu železa spolu s feritinem?", options: ["Sérové železo, transferin a saturace transferinu", "D-dimery a INR", "Počet bazofilů"], correct: 0 },
+        { q: "Jaká je typická kombinace u hemochromatózy?", options: ["Vysoký feritin a vysoká saturace transferinu", "Nízký feritin a nízký transferin", "Nízký hemoglobin bez železa"], correct: 0 },
+        { q: "Co je to dědičná hemochromatóza?", options: ["Nejčastěji autozomálně recesivní porucha vedoucí k nadměrnému vstřebávání železa", "Vrozený nedostatek trombocytů", "Porucha syntézy fibrinogenu"], correct: 0 },
+        { q: "Jaká je hlavní léčba nekomplikované dědičné hemochromatózy?", options: ["Pravidelné terapeutické venepunkce (flebotomie)", "Podávání železa per os", "Transfuze plazmy"], correct: 0 },
+        { q: "Co je to talasemický major (Cooleyova anémie)?", options: ["Závažná β-talasémie vyžadující pravidelné transfuze", "Mírný nedostatek vitaminu B12", "Získaná trombocytopenie"], correct: 0 },
+        { q: "Jaká mutace je nejčastější u dědičné hemochromatózy v Evropě?", options: ["C282Y v genu HFE", "BCR-ABL1", "PML-RARA"], correct: 0 },
+        { q: "Co je to srpkovitá krize?", options: ["Akutní vazo-okluzivní nebo hemolytická epizoda při polymerizaci HbS", "Nadbytek trombocytů po operaci", "Deficit faktoru XII"], correct: 0 },
+        { q: "Který lék se používá ke snížení frekvence bolestivých krizí u srpkovité anémie?", options: ["Hydroxyurea (hydroxykarbamid) zvyšující HbF", "Warfarin", "Protaminsulfát"], correct: 0 },
+        { q: "Co je to hemoglobinopatie?", options: ["Genetická porucha struktury globinových řetězců hemoglobinu", "Zánět lymfatických uzlin", "Nedostatek vitaminu K"], correct: 0 },
+        { q: "Jak se nazývá vyšetření frakcí hemoglobinu (HbA, HbA2, HbF)?", options: ["HPLC nebo kapilární elektroforéza hemoglobinu", "Koagulační panel", "Křížová zkouška"], correct: 0 },
+        { q: "Který stav je typický pro chronické onemocnění ledvin v hematologii?", options: ["Normocytární anémie při snížené produkci erytropoetinu", "Extrémní trombocytóza nad 2000 × 10⁹/l", "Vrozená sférocytóza"], correct: 0 },
+        { q: "Co je to trombofilní stav?", options: ["Zvýšená náchylnost k trombóze", "Neschopnost tvořit krevní destičky", "Úplná absence hemoglobinu"], correct: 0 },
+        { q: "Který přirozený inhibitor srážení je vrozeně deficitní u vzácných trombofilií?", options: ["Protein C, protein S nebo antitrombin", "Faktor VIII", "Haptoglobin"], correct: 0 },
+        { q: "Co je to získaná hemofilie?", options: ["Autoimunitní tvorba protilátek proti koagulačnímu faktoru (nejčastěji VIII)", "Vrozený nadbytek fibrinogenu", "Zánět sleziny"], correct: 0 },
+        { q: "Který lék se používá jako antidotum u pacientů léčených inhibitory faktoru Xa při život ohrožujícím krvácení (dle dostupnosti a indikace)?", options: ["Andexanet alfa (případně PCC dle doporučení)", "Kyselina listová", "Desmopresin u všech pacientů"], correct: 0 },
+        { q: "Co je to PCC (koncentrát protrombinového komplexu)?", options: ["Přípravek obsahující koagulační faktory závislé na vitaminu K", "Koncentrát erytrocytů", "Roztok železa"], correct: 0 },
+        { q: "Jaký je hlavní cíl profylaxe VTE u hospitalizovaných pacientů?", options: ["Snížení rizika hluboké žilní trombózy a plicní embolie", "Zvýšení krevního tlaku", "Změna krevní skupiny"], correct: 0 },
+        { q: "Která metoda je základním zobrazovacím vyšetřením pro podezření na HŽT dolních končetin?", options: ["Kompresivní ultrasonografie (dopplerovský ultrazvuk)", "Rentgen lebky", "Elektromyografie"], correct: 0 },
+        { q: "Co je to krevní banka / transfuzní oddělení?", options: ["Pracoviště zajišťující odběr, zpracování, vyšetření, skladování a výdej transfuzních přípravků", "Laboratoř pro mikrobiologii stolice", "Oddělení rehabilitace"], correct: 0 }
+    ];
+
+    const STORAGE_KEYS = {
+        correct: 'duolingo_kviz_alltime_correct',
+        wrong: 'duolingo_kviz_alltime_wrong',
+        deck: 'duolingo_kviz_question_deck'
+    };
+
+    let allTimeCorrect = parseInt(localStorage.getItem(STORAGE_KEYS.correct) || '0', 10) || 0;
+    let allTimeWrong = parseInt(localStorage.getItem(STORAGE_KEYS.wrong) || '0', 10) || 0;
+
+    let selectedCount = null;
+    let currentQuestions = [];
+    let currentIndex = 0;
+    let correctScore = 0;
+    let wrongScore = 0;
+    let resultsCommitted = false;
+    let answeredCurrent = false;
+    let currentScreen = 'start';
+    let startTime = null;
+    let resultAnimationIds = [];
+
+    const screens = {
+        start: document.getElementById('startScreen'),
+        quiz: document.getElementById('quizScreen'),
+        result: document.getElementById('resultScreen')
+    };
+
+    const mamkaIcon = document.getElementById('mamkaIcon');
+    const closeBtn = document.getElementById('closeBtn');
+    const scoreCounters = document.getElementById('scoreCounters');
+    const correctCountEl = document.getElementById('correctCount');
+    const wrongCountEl = document.getElementById('wrongCount');
+    const characterImg = document.getElementById('characterImg');
+    const questionText = document.getElementById('questionText');
+    const quizOptions = document.getElementById('quizOptions');
+    const bottomArea = document.getElementById('bottomArea');
+    const feedbackHeader = document.getElementById('feedbackHeader');
+    const feedbackIcon = document.getElementById('feedbackIcon');
+    const feedbackText = document.getElementById('feedbackText');
+    const continueBtn = document.getElementById('continueBtn');
+
+    function shuffleArray(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+    }
+
+    function drawQuestions(count) {
+        let deck = [];
+        try {
+            const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.deck) || '[]');
+            if (Array.isArray(saved)) deck = saved;
+        } catch (e) {
+            deck = [];
+        }
+
+        const picked = [];
+        while (picked.length < count) {
+            if (deck.length === 0) {
+                deck = shuffleArray(Array.from({ length: allQuestions.length }, (_, i) => i));
+            }
+            const nextIdx = deck.pop();
+            const raw = allQuestions[nextIdx];
+
+            const optionsWithFlag = raw.options.map((text, idx) => ({
+                text,
+                isCorrect: idx === raw.correct
+            }));
+            const shuffledOptions = shuffleArray(optionsWithFlag);
+
+            picked.push({
+                q: raw.q,
+                options: shuffledOptions.map(o => o.text),
+                correct: shuffledOptions.findIndex(o => o.isCorrect)
+            });
+        }
+
+        localStorage.setItem(STORAGE_KEYS.deck, JSON.stringify(deck));
+        return picked;
+    }
+
+    function stopResultAnimations() {
+        resultAnimationIds.forEach(id => cancelAnimationFrame(id));
+        resultAnimationIds = [];
+    }
+
+    function animateNumber(el, targetValue, duration, formatter) {
+        const start = performance.now();
+        function frame(now) {
+            const progress = Math.min((now - start) / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            const current = Math.round(targetValue * eased);
+            el.textContent = formatter(current);
+            if (progress < 1) {
+                const id = requestAnimationFrame(frame);
+                resultAnimationIds.push(id);
+            }
+        }
+        const id = requestAnimationFrame(frame);
+        resultAnimationIds.push(id);
+    }
+
+    function updateTopCounters() {
+        if (currentScreen === 'start') {
+            correctCountEl.textContent = allTimeCorrect;
+            wrongCountEl.textContent = allTimeWrong;
+        } else {
+            correctCountEl.textContent = correctScore;
+            wrongCountEl.textContent = wrongScore;
+        }
+    }
+
+    function saveAllTimeStats() {
+        localStorage.setItem(STORAGE_KEYS.correct, String(allTimeCorrect));
+        localStorage.setItem(STORAGE_KEYS.wrong, String(allTimeWrong));
+    }
+
+    function showScreen(name) {
+        if (name !== 'result') {
+            stopResultAnimations();
+        }
+        currentScreen = name;
+        Object.values(screens).forEach(s => s.classList.remove('active'));
+        screens[name].classList.add('active');
+
+        resetBottomBar();
+        updateTopCounters();
+
+        if (name === 'start') {
+            mamkaIcon.style.display = 'block';
+            closeBtn.style.display = 'none';
+            scoreCounters.style.display = 'flex';
+        } else if (name === 'quiz') {
+            mamkaIcon.style.display = 'none';
+            closeBtn.style.display = 'block';
+            scoreCounters.style.display = 'flex';
+        } else if (name === 'result') {
+            mamkaIcon.style.display = 'none';
+            closeBtn.style.display = 'none';
+            scoreCounters.style.display = 'none';
+            continueBtn.disabled = false;
+            continueBtn.classList.add('ready');
+        }
+    }
+
+    function resetBottomBar() {
+        bottomArea.className = 'bottom-area';
+        feedbackHeader.className = 'feedback-header';
+        continueBtn.className = 'continue-btn';
+        continueBtn.disabled = true;
+    }
+
+    function selectQuestionCount(count, btn) {
+        selectedCount = count;
+        document.querySelectorAll('#countOptions .option-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        continueBtn.disabled = false;
+        continueBtn.classList.add('ready');
+    }
+
+    function goToStart() {
+        correctScore = 0;
+        wrongScore = 0;
+        resultsCommitted = false;
+        selectedCount = null;
+        document.querySelectorAll('#countOptions .option-btn').forEach(b => b.classList.remove('selected'));
+        showScreen('start');
+    }
+
+    function startQuiz() {
+        correctScore = 0;
+        wrongScore = 0;
+        resultsCommitted = false;
+        currentIndex = 0;
+        startTime = Date.now();
+        currentQuestions = drawQuestions(selectedCount);
+
+        showScreen('quiz');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        answeredCurrent = false;
+        resetBottomBar();
+        characterImg.src = 'photos/neutral.PNG';
+
+        const q = currentQuestions[currentIndex];
+        questionText.textContent = q.q;
+        quizOptions.innerHTML = '';
+
+        q.options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.onclick = () => checkAnswer(idx, btn);
+            quizOptions.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedIndex, btn) {
+        if (answeredCurrent) return;
+        answeredCurrent = true;
+
+        const q = currentQuestions[currentIndex];
+        const allBtns = quizOptions.querySelectorAll('.option-btn');
+        allBtns.forEach(b => b.disabled = true);
+
+        if (selectedIndex === q.correct) {
+            correctScore++;
+            updateTopCounters();
+            characterImg.src = 'photos/radost.PNG';
+
+            btn.classList.add('correct');
+            allBtns.forEach((b, i) => {
+                if (i !== selectedIndex) b.classList.add('dimmed');
+            });
+
+            bottomArea.classList.add('feedback-correct');
+            feedbackHeader.className = 'feedback-header show correct';
+            feedbackIcon.src = 'photos/spravne.PNG';
+            feedbackText.textContent = 'Výborně!';
+            continueBtn.className = 'continue-btn ready';
+            continueBtn.disabled = false;
+        } else {
+            wrongScore++;
+            updateTopCounters();
+            characterImg.src = 'photos/nastvana.PNG';
+
+            btn.classList.add('wrong');
+            allBtns[q.correct].classList.add('correct');
+            allBtns.forEach((b, i) => {
+                if (i !== selectedIndex && i !== q.correct) b.classList.add('dimmed');
+            });
+
+            bottomArea.classList.add('feedback-wrong');
+            feedbackHeader.className = 'feedback-header show wrong';
+            feedbackIcon.src = 'photos/spatne.PNG';
+            feedbackText.textContent = 'Špatně!';
+            continueBtn.className = 'continue-btn ready-wrong';
+            continueBtn.disabled = false;
+        }
+    }
+
+    function showResults() {
+        if (!resultsCommitted) {
+            allTimeCorrect += correctScore;
+            allTimeWrong += wrongScore;
+            saveAllTimeStats();
+            resultsCommitted = true;
+        }
+
+        const elapsedSec = Math.max(0, Math.floor((Date.now() - startTime) / 1000));
+
+        const finalCorrectEl = document.getElementById('finalCorrect');
+        const finalWrongEl = document.getElementById('finalWrong');
+        const finalTimeEl = document.getElementById('finalTime');
+
+        finalCorrectEl.textContent = 'x0';
+        finalWrongEl.textContent = 'x0';
+        finalTimeEl.textContent = '0:00';
+
+        showScreen('result');
+
+        animateNumber(finalCorrectEl, correctScore, 700, n => 'x' + n);
+        animateNumber(finalWrongEl, wrongScore, 700, n => 'x' + n);
+        animateNumber(finalTimeEl, elapsedSec, 850, totalSec => {
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        });
+    }
+
+    function handleContinue() {
+        if (currentScreen === 'start') {
+            if (selectedCount) startQuiz();
+        } else if (currentScreen === 'quiz') {
+            currentIndex++;
+            if (currentIndex < currentQuestions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        } else if (currentScreen === 'result') {
+            goToStart();
+        }
+    }
+
+    updateTopCounters();
+</script>
+
+</body>
+</html>
