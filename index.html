@@ -35,6 +35,7 @@
             padding: 0;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
 
         body {
@@ -106,11 +107,18 @@
             cursor: pointer;
             padding: 4px 8px;
             line-height: 1;
-            transition: color 0.2s;
+            border-radius: 12px;
+            transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s, background-color 0.2s;
         }
 
         .close-btn:hover {
             color: var(--text-main);
+            background-color: rgba(255, 255, 255, 0.06);
+        }
+
+        .close-btn:active,
+        .close-btn.is-pressed {
+            transform: scale(0.86);
         }
 
         .progress-track {
@@ -232,7 +240,7 @@
             font-weight: 800;
             line-height: 1.35;
             cursor: pointer;
-            transition: all 0.15s ease;
+            transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1), border-bottom-width 0.1s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
             text-align: center;
         }
 
@@ -240,9 +248,10 @@
             background-color: #1c2c33;
         }
 
-        .option-btn:active:not(:disabled) {
-            transform: translateY(2px);
-            border-bottom-width: 2px;
+        .option-btn:active:not(:disabled),
+        .option-btn.is-pressed:not(:disabled) {
+            transform: translateY(3px) scale(0.985);
+            border-bottom-width: 1px;
         }
 
         .option-btn.selected {
@@ -456,7 +465,7 @@
             background-color: var(--btn-disabled);
             color: var(--btn-disabled-text);
             border-bottom: 4px solid #263138;
-            transition: all 0.15s ease;
+            transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1), border-bottom-width 0.1s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, color 0.15s ease;
         }
 
         .continue-btn.ready {
@@ -471,9 +480,10 @@
             border-bottom-color: var(--red-dark);
         }
 
-        .continue-btn:active:not(:disabled) {
-            transform: translateY(2px);
-            border-bottom-width: 2px;
+        .continue-btn:active:not(:disabled),
+        .continue-btn.is-pressed:not(:disabled) {
+            transform: translateY(3px) scale(0.985);
+            border-bottom-width: 1px;
         }
     </style>
 </head>
@@ -586,319 +596,263 @@
 </div>
 
 <script>
-    const beginnerQuestions = [
-        { q: "Jaký je hlavní úkol krve v lidském těle?", options: ["Transport plynů, živin, odpadních látek, tepla a obrana organismu", "Výhradně tvorba hormonů a trávicích enzymů", "Mechanická opora kostry a kloubů"], correct: 0 },
-        { q: "Z jakých dvou hlavních složek se krev skládá?", options: ["Z plazmy a krevních elementů (buněk a destiček)", "Z lymfy a mozkomíšního moku", "Z tukové tkáně a séra"], correct: 0 },
-        { q: "Jaký podíl objemu krve tvoří přibližně krevní plazma?", options: ["Asi 15 %", "Asi 55 %", "Asi 90 %"], correct: 1 },
-        { q: "Z jakého procenta tvoří krevní plazma vodu?", options: ["Asi 30–40 %", "Asi 60–70 %", "Asi 90–92 %"], correct: 2 },
-        { q: "Co je to hematokrit?", options: ["Podíl objemu erytrocytů na celkovém objemu krve", "Počet bílých krvinek v mikrolitru", "Rychlost srážení krve v sekundách"], correct: 0 },
-        { q: "Jaký je rozdíl mezi krevní plazmou a krevním sérem?", options: ["Sérum neobsahuje fibrin ani srážecí faktory spotřebované při srážení", "Plazma je vždy čirá bez bílkovin, sérum je červené", "Žádný, jde o synonyma"], correct: 0 },
-        { q: "Jaké hlavní skupiny bílkovin najdeme v plazmě?", options: ["Albuminy, globuliny a fibrinogen", "Kolagen, elastin a keratin", "Myosin, aktin a troponin"], correct: 0 },
-        { q: "Která plazmatická bílkovina hraje klíčovou roli v udržování onkotického tlaku?", options: ["Albumin", "Hemoglobin", "Transferin"], correct: 0 },
-        { q: "Co je to krevní obraz (KO)?", options: ["Základní laboratorní vyšetření kvantity a základních parametrů krevních elementů", "Ultrazvukové vyšetření cév dolních končetin", "Stanovení hladiny glukózy nalačno"], correct: 0 },
-        { q: "Jaká je přibližná fyziologická hodnota pH krve?", options: ["6,2–6,6", "7,35–7,45", "8,1–8,5"], correct: 1 },
-        { q: "Jak se nazývá odběr krve ze žíly?", options: ["Venepunkce", "Lumbální punkce", "Artrocentéza"], correct: 0 },
-        { q: "Jak se nazývá odběr kapilární krve (např. z prstu)?", options: ["Kapilární odběr / punkce", "Aferéza", "Trepanobiopsie"], correct: 0 },
-        { q: "Jakou barvu má okysličená krev a jakou odkysličená?", options: ["Okysličená je světlejší červená, odkysličená tmavší červená", "Okysličená je modrá, odkysličená zelená", "Obě jsou stejně tmavě hnědé"], correct: 0 },
-        { q: "Co je to antikoagulant a k čemu slouží ve zkumavkách na hematologii?", options: ["Látka bránící srážení krve, aby bylo možné vyšetřit buňky a plazmu", "Látka barvící jádra leukocytů", "Dezinfekce kůže před odběrem"], correct: 0 },
-        { q: "Jaký je rozdíl mezi plnou krví a erymasou?", options: ["Erymasa je koncentrát erytrocytů po odstranění většiny plazmy", "Plná krev neobsahuje destičky", "Erymasa se podává pouze perorálně"], correct: 0 },
-        { q: "Jaký je český název pro erytrocyty?", options: ["Červené krvinky", "Bílé krvinky", "Krevní destičky"], correct: 0 },
-        { q: "Mají zralé lidské erytrocyty buněčné jádro?", options: ["Ano, vždy velké laločnaté jádro", "Ne, nemají jádro ani mitochondrie", "Pouze u mužů"], correct: 1 },
-        { q: "Jaký tvar mají erytrocyty a proč je pro ně výhodný?", options: ["Bikonkávní disk – zvětšuje povrch pro výměnu plynů a usnadňuje průchod kapilárami", "Kulovitý tvar s pevnou stěnou – brání hemolýze při mrazení", "Hvězdicový tvar – usnadňuje shlukování v trombus"], correct: 0 },
-        { q: "Jaká je přibližná délka života erytrocytu v krevním oběhu?", options: ["Asi 10–14 dní", "Asi 100–120 dní", "Asi 2–3 roky"], correct: 1 },
-        { q: "Kde se erytrocyty převážně odbourávají?", options: ["V slezině (a játrech / kostní dřeni)", "V ledvinových glomerulech", "V plicních sklípcích"], correct: 0 },
-        { q: "Co je to hemoglobin?", options: ["Krevní barvivo vázající kyslík", "Srážecí faktor IV", "Protilátka třídy IgE"], correct: 0 },
-        { q: "Jaký kov je vázán v hemu?", options: ["Železo", "Měď", "Zinek"], correct: 0 },
-        { q: "Kolik molekul kyslíku může teoreticky navázat jedna molekula hemoglobinu?", options: ["1", "4", "8"], correct: 1 },
-        { q: "Jak se nazývá hormon, který stimuluje tvorbu erytrocytů?", options: ["Erytropoetin (EPO)", "Inzulin", "Melatonin"], correct: 0 },
-        { q: "Co je to retikulocyt?", options: ["Mladý, čerstvě uvolněný erytrocyt se zbytky ribozomální RNA", "Typ krevní destičky", "Zralý lymfocyt"], correct: 0 },
-        { q: "Co znamená pojem anémie (chudokrevnost)?", options: ["Snížení koncentrace hemoglobinu (často i počtu erytrocytů/hematokritu) pod referenční mez", "Zvýšení počtu trombocytů nad 1000 × 10⁹/l", "Přítomnost bakterií v krvi"], correct: 0 },
-        { q: "Jaký je nejčastější typ anémie na světě?", options: ["Sideropenická anémie (z nedostatku železa)", "Perniciózní anémie", "Aplastická anémie"], correct: 0 },
-        { q: "Jaké vitaminy jsou nezbytné pro správnou erytropoézu (kromě kyseliny listové)?", options: ["Vitamin B12", "Vitamin C pouze v megadávkách", "Vitamin D3 jako kofaktor hemu"], correct: 0 },
-        { q: "Co je to polyglobulie / eryrocytóza?", options: ["Zvýšený počet erytrocytů / hodnota hematokritu", "Úplný chybějící výskyt leukocytů", "Snížená hladina fibrinogenu"], correct: 0 },
-        { q: "Co je to hemolýza?", options: ["Rozpad erytrocytů a uvolnění hemoglobinu", "Vznik krevní sraženiny v tepně", "Tvorba protilátek proti trombocytům"], correct: 0 },
-        { q: "Jak se nazývá měření středního objemu erytrocytu?", options: ["MCV", "INR", "aPTT"], correct: 0 },
-        { q: "Co značí zkratka MCH a MCHC?", options: ["Střední množství a střední koncentraci hemoglobinu v erytrocytu", "Počet monocytů a bazofilů", "Délku krvácení a koagulační čas"], correct: 0 },
-        { q: "Jaký je rozdíl mezi anémií mikrocytární a makrocytární?", options: ["Liší se velikostí erytrocytů (malé vs. velké)", "Liší se pouze krevní skupinou pacienta", "Makrocytární je vždy důsledkem traumatu"], correct: 0 },
-        { q: "Co je to srpkovitá anémie?", options: ["Vrozená hemoglobinopatie se změnou tvaru erytrocytů do srpku", "Získaná alergie na penicilin", "Nedostatek vitaminu K"], correct: 0 },
-        { q: "Jaký význam má železo pro transport kyslíku?", options: ["Je součástí hemu, na který se reverzibilně váže kyslík", "Způsobuje srážení plazmy v cévách", "Rozkládá oxid uhličitý na glukózu"], correct: 0 },
-        { q: "Jaký je český název pro leukocyty?", options: ["Bílé krvinky", "Krevní destičky", "Erytrocyty"], correct: 0 },
-        { q: "Jaký je hlavní rozdíl mezi granulocyty a agranulocyty?", options: ["Přítomnost specifických cytoplazmatických granul ve světelném mikroskopu", "Schopnost vázat kyslík", "Přítomnost jádra"], correct: 0 },
-        { q: "Které tři typy buněk řadíme mezi granulocyty?", options: ["Neutrofily, eozinofily, bazofily", "Monocyty, lymfocyty, plazmatické buňky", "Erytrocyty, retikulocyty, megakaryocyty"], correct: 0 },
-        { q: "Které dva hlavní typy buněk řadíme mezi agranulocyty?", options: ["Lymfocyty a monocyty", "Neutrofily a trombocyty", "Bazofily a eozinofily"], correct: 0 },
-        { q: "Jaká je hlavní funkce neutrofilních granulocytů?", options: ["Fagocytóza a likvidace zejména bakterií", "Transport kyslíku do svalů", "Syntéza albuminu"], correct: 0 },
-        { q: "S jakými stavy se typicky pojí zvýšení počtu eozinofilů?", options: ["Alergické reakce a parazitární infekce", "Nedostatek železa", "Vysoký krevní tlak"], correct: 0 },
-        { q: "Jakou látku uvolňují bazofily / žírné buňky při alergické reakci?", options: ["Histamin (a heparin)", "Inzulin", "Bilirubin"], correct: 0 },
-        { q: "Na co se v krvi přeměňují monocyty po přestupu do tkání?", options: ["Na makrofágy", "Na trombocyty", "Na erytrocyty"], correct: 0 },
-        { q: "Jaké dva hlavní typy lymfocytů znáš?", options: ["B-lymfocyty a T-lymfocyty", "Alfa- a beta-lymfocyty", "M- a N-lymfocyty"], correct: 0 },
-        { q: "Které lymfocyty produkují protilátky?", options: ["B-lymfocyty (po diferenciaci na plazmatické buňky)", "T-lymfocyty cytotoxické", "Erytroblasty"], correct: 0 },
-        { q: "Co znamená pojem leukocytóza?", options: ["Zvýšený počet leukocytů v krvi", "Snížený počet trombocytů", "Nedostatek hemoglobinu"], correct: 0 },
-        { q: "Co znamená pojem leukopenie?", options: ["Snížený počet leukocytů v krvi", "Zvýšený hematokrit", "Přítomnost fibrinogenu v séru"], correct: 0 },
-        { q: "Co je to diferenciální rozpočet leukocytů?", options: ["Stanovení podílů/počtů jednotlivých typů leukocytů", "Měření krevního tlaku vleže a vestoje", "Stanovení krevní skupiny AB0"], correct: 0 },
-        { q: "Jakou roli hrají NK buňky?", options: ["Ničí nádorově změněné a virem infikované buňky v rámci vrozené imunity", "Tvoří fibrinovou síť", "Přenášejí CO₂ z tkání"], correct: 0 },
-        { q: "Co je to leukémie v nejjednodušší definici?", options: ["Nádorové onemocnění krvetvorby charakterizované hromaděním patologických leukocytů", "Infekční zánět žilní stěny", "Nedostatek vitaminu B12 v potravě"], correct: 0 },
-        { q: "Jaký je základní rozdíl mezi akutní a chronickou leukémií?", options: ["Rychlost průběhu a převaha nezralých blastů vs. více diferencovaných buněk", "Akutní postihuje jen zvířata, chronická jen lidi", "Chronická je vždy způsobena bakteriemi"], correct: 0 },
-        { q: "Co je to fagocytóza?", options: ["Pohlcení a zneškodnění cizorodých částic či buněčné suti buňkou", "Odpařování vody z plazmy", "Rozpouštění sraženiny plazminem"], correct: 0 },
-        { q: "Který typ leukocytů je v periferní krvi dospělého člověka obvykle nejpočetnější?", options: ["Neutrofily", "Bazofily", "Eozinofily"], correct: 0 },
-        { q: "Co je to neutropenie a jaké riziko přináší?", options: ["Snížený počet neutrofilů; zvyšuje riziko závažných bakteriálních a mykotických infekcí", "Zvýšený počet destiček; zvyšuje riziko anémie", "Nedostatek albuminu; způsobuje barvoslepost"], correct: 0 },
-        { q: "Kde dozrávají T-lymfocyty?", options: ["V brzlíku (thymu)", "Ve štítné žláze", "Ve žlučníku"], correct: 0 },
-        { q: "Jaký je český název pro trombocyty?", options: ["Krevní destičky", "Červené krvinky", "Monocyty"], correct: 0 },
-        { q: "Z jakých buněk v kostní dřeni vznikají trombocyty?", options: ["Z megakaryocytů", "Z plazmocytů", "Z osteoklastů"], correct: 0 },
-        { q: "Jaká je přibližná životnost trombocytů?", options: ["Asi 7–10 dní", "Asi 120 dní", "Asi 2 hodiny"], correct: 0 },
-        { q: "Co je to hemostáza?", options: ["Fyziologický proces zástavy krvácení a udržení tekutosti krve", "Odbourávání močoviny v ledvinách", "Výměna O₂ a CO₂ v alveolách"], correct: 0 },
-        { q: "Jaké tři hlavní fáze hemostázy rozlišujeme?", options: ["Cévní (vazokonstrikce), primární (destičková) a sekundární (koagulační)", "Filtrace, resorpce a sekrece", "Fagocytóza, opsonizace a lýza"], correct: 0 },
-        { q: "Co je to primární hemostáza?", options: ["Vznik dočasné destičkové zátky po poškození cévy", "Rozpuštění starého trombu", "Tvorba protilátek proti erytrocytům"], correct: 0 },
-        { q: "Co je to sekundární hemostáza (koagulace)?", options: ["Kaskáda srážecích faktorů vedoucí ke vzniku stabilní fibrinové sítě", "Zúžení tepen vlivem adrenalinu", "Přeměna monocytů na makrofágy"], correct: 0 },
-        { q: "Co je to fibrin?", options: ["Nerozpustná vláknitá bílkovina tvořící síť krevní sraženiny", "Enzym odbourávající železo", "Hormon regulující krevní tlak"], correct: 0 },
-        { q: "Jaký enzym přeměňuje fibrinogen na fibrin?", options: ["Trombin", "Amyláza", "Lipáza"], correct: 0 },
-        { q: "Který vitamin je nutný pro syntézu některých koagulačních faktorů v játrech?", options: ["Vitamin K", "Vitamin A", "Vitamin D"], correct: 0 },
-        { q: "Jakou roli hraje vápník (Ca²⁺) v koagulační kaskádě?", options: ["Je nezbytným kofaktorem více kroků srážení (faktor IV)", "Zcela rozpouští fibrin", "Nahrazuje trombocyty"], correct: 0 },
-        { q: "Co znamená trombocytopenie?", options: ["Snížený počet trombocytů pod referenční mez", "Zvýšený počet erytrocytů", "Nedostatek kyslíku v tkáních"], correct: 0 },
-        { q: "Co znamená trombocytóza?", options: ["Zvýšený počet trombocytů nad referenční mez", "Snížený počet leukocytů", "Chybění hemoglobinu"], correct: 0 },
-        { q: "Co je to fibrinolýza?", options: ["Rozpouštění fibrinové sraženiny (zejména plazminem)", "Vznik krevních skupin", "Tvorba žluči"], correct: 0 },
-        { q: "Jaký je rozdíl mezi trombem a emboliem?", options: ["Trombus vzniká na místě v cévě, embolus je uvolněný vmetek putující krevním proudem", "Trombus je vzduchová bublina, embolus je vždy tuk", "Žádný rozdíl"], correct: 0 },
-        { q: "Co je to hemofilie?", options: ["Vrozená porucha krevního srážení (nejčastěji vázaná na X)", "Alergie na pyly", "Zánět sleziny"], correct: 0 },
-        { q: "Které koagulační faktory chybí u nejčastějších forem hemofilie (A a B)?", options: ["Faktor VIII (hemofilie A) a faktor IX (hemofilie B)", "Faktor I a faktor II", "Faktor XII a faktor XIII"], correct: 0 },
-        { q: "K čemu slouží vyšetření INR / Quickův test?", options: ["Hodnotí zevní/společnou cestu srážení (zejména při léčbě warfarinem nebo jaterní dysfunkci)", "Stanovuje hladinu feritinu", "Počítá retikulocyty"], correct: 0 },
-        { q: "K čemu slouží vyšetření aPTT?", options: ["Hodnotí vnitřní/společnou cestu srážení (např. při léčbě nefrakcionovaným heparinem či hemofilii)", "Měří krevní tlak", "Určuje Rh faktor"], correct: 0 },
-        { q: "Co je to D-dimer a kdy se orientačně zvyšuje?", options: ["Štěpný produkt zesíťovaného fibrinu; zvyšuje se při tvorbě a rozpadu trombů", "Hormon štítné žlázy; zvyšuje se při hypotyreóze", "Typ hemoglobinu; zvyšuje se při dehydrataci"], correct: 0 },
-        { q: "Jak se nazývá proces tvorby krevních elementů?", options: ["Hematopoéza (krvetvorba)", "Glykolýza", "Lipolýza"], correct: 0 },
-        { q: "Kde probíhá hlavní krvetvorba u dospělého člověka?", options: ["V červené kostní dřeni", "Ve slezině jako hlavním orgánu", "V ledvinové pánvičce"], correct: 0 },
-        { q: "Co je to pluripotentní hematopoetická kmenová buňka?", options: ["Kmenová buňka schopná sebeobnovy a diferenciace do všech krevních řad", "Zralý erytrocyt bez jádra", "Buňka tvořící myelin"], correct: 0 },
-        { q: "Jaký je rozdíl mezi červenou a žlutou kostní dření?", options: ["Červená je krvetvorná, žlutá obsahuje převážně tukovou tkáň", "Žlutá je vždy patologická", "Červená neobsahuje žádné cévy"], correct: 0 },
-        { q: "Které kosti u dospělého běžně obsahují červenou kostní dřeň?", options: ["Ploché kosti (pánev, hrudní kost, žebra, lebka) a proximální epifýzy dlouhých kostí", "Pouze články prstů", "Pouze kůstky středního ucha"], correct: 0 },
-        { q: "Co je to pancytopenie?", options: ["Snížení všech tří hlavních krevních řad (erytrocytů, leukocytů i trombocytů)", "Zvýšení všech krevních elementů", "Přítomnost protilátek proti srážecím faktorům"], correct: 0 },
-        { q: "Co je to myelodysplazie (velmi zjednodušeně)?", options: ["Porucha krvetvorby v kostní dřeni s neefektivní tvorbou a dysplastickými změnami buněk", "Vrozený nedostatek vitaminu C", "Zánět okostice po zlomenině"], correct: 0 },
-        { q: "Jaký význam má slezina v hematologii (kromě odbourávání erytrocytů)?", options: ["Imunitní filtrace krve, rezervoár buněk a odstraňování inkluzí z erytrocytů", "Produkce inzulinu", "Srážení plazmy pomocí trombinu"], correct: 0 },
-        { q: "Jaký je rozdíl mezi aspirací kostní dřeně a trepanobiopsií?", options: ["Aspirace odebírá tekutý dřeňový vzorek (nátěr), trepanobiopsie váleček kosti s dření (histologie)", "Trepanobiopsie se dělá z ušního lalůčku", "Žádný, jde o stejný výkon"], correct: 0 },
-        { q: "Co je to růstový faktor krvetvorby (např. G-CSF)?", options: ["Cytokin stimulující množení a dozrávání určitých krevních řad (např. neutrofilů)", "Protisrážlivý lék ze skupiny kumarinů", "Barvivo pro nátěr periferní krve"], correct: 0 },
-        { q: "Kdo objevil systém AB0 krevních skupin?", options: ["Karl Landsteiner", "Louis Pasteur", "Alexander Fleming"], correct: 0 },
-        { q: "Jaké krevní skupiny existují v systému AB0?", options: ["A, B, AB, 0", "A, C, D, E", "I, II, III, IV"], correct: 0 },
-        { q: "Jaké antigeny má člověk se skupinou A na erytrocytech?", options: ["Antigen A", "Antigen B", "Žádné antigeny AB0"], correct: 0 },
-        { q: "Jaké protilátky má člověk se skupinou 0 v plazmě?", options: ["Anti-A a anti-B (protilátky proti A i B)", "Žádné protilátky", "Pouze anti-Rh"], correct: 0 },
-        { q: "Co je to Rh faktor (konkrétně antigen D)?", options: ["Významný krevněskupinový antigen na povrchu erytrocytů (RhD pozitivní / negativní)", "Enzym odbourávající hemoglobin", "Typ srážecí destičky"], correct: 0 },
-        { q: "Co znamená zkratka HDN / hemolytické onemocnění novorozenců?", options: ["Rozpad fetálních/novorozeneckých erytrocytů vlivem mateřských protilátek", "Vrozená absence sleziny", "Zvýšená srážlivost při dehydrataci"], correct: 0 },
-        { q: "Co je to zkouška kompatibility (křížová zkouška) před transfuzí?", options: ["Laboratorní ověření snášenlivosti krve/erytrocytů dárce a příjemce", "Měření krevního cukru před odběrem", "Kontrola sterility jehly"], correct: 0 },
-        { q: "Proč se před transfuzí provádí biologická zkouška?", options: ["K včasnému zachycení akutní transfuzní reakce u pacienta", "Ke zjištění krevní skupiny dárce", "Pro snížení hladiny cholesterolu"], correct: 0 },
-        { q: "Co je to autotransfuze?", options: ["Podání vlastní krve/složek pacienta odebraných dříve (nebo zachycených při výkonu)", "Transfuze od náhodného dárce v zahraničí", "Náhrada krve fyziologickým roztokem"], correct: 0 },
-        { q: "Jaké jsou základní typy transfuzních přípravků (kromě erymasy)?", options: ["Čerstvě zmrazená plazma (FFP) a trombocytární koncentrát", "Inzulin a heparin", "Fyziologický roztok a glukóza"], correct: 0 },
-        { q: "Jaká je nejzávažnější akutní komplikace nesprávné transfuze?", options: ["Akutní hemolytická transfuzní reakce (často při záměně AB0)", "Mírné začervenání dlaní", "Dočasná ztráta čichu"], correct: 0 },
-        { q: "Co znamená pojem dárcovství plné krve vs. plazmaferéza?", options: ["Při plazmaferéze se odebírá převážně plazma a krevní buňky se vrací dárci", "Plazmaferéza je odběr kostní dřeně", "U plné krve se nekontroluje krevní skupina"], correct: 0 },
-        { q: "Jaký význam má kontrola identity pacienta a zkumavek v hematologii?", options: ["Prevence záměny vzorků a fatálních chyb (zejména u transfuzí)", "Zrychlení centrifugace", "Změna pH vzorku"], correct: 0 },
-        { q: "Proč se nesmí vzorek krve na KO silně třepat?", options: ["Hrozí mechanická hemolýza a poškození buněk", "Zkumavka by ztratila podtlak a vytekla", "Krev by se srazila na pevný gel"], correct: 0 },
-        { q: "Jaký je rozdíl mezi preanalytickou a analytickou fází laboratorního vyšetření?", options: ["Preanalytická zahrnuje indikaci, odběr, transport a přípravu vzorku; analytická vlastní měření", "Analytická fáze je vždy před odběrem", "Žádný, jde o totéž"], correct: 0 }
-    ];
-
-    const intermediateQuestions = [
-        { q: "Který parametr v krevním obraze je nejcitlivějším ukazatelem časné odpovědi kostní dřeně na léčbu sideropenické anémie?", options: ["Retikulocytový hemoglobinový ekvivalent (RET-He)", "Hodnota MCHC", "Absolutní počet bazofilů"], correct: 0 },
-        { q: "Co je typickým laboratorním nálezem u anémie chronických onemocnění (ACD) ve srovnání s čistou sideropenií?", options: ["Nízký feritin a vysoký sTFR", "Normální až zvýšený feritin, nízké železo, nízký TIBC a zvýšený hepcidin", "Vysoký feritin, vysoké železo a nízký transferin"], correct: 1 },
-        { q: "Který enzym je defektní u nejčastější enzymopatie erytrocytů?", options: ["Pyruvátkináza", "Glukóza-6-fosfátdehydrogenáza (G6PD)", "Hexokináza"], correct: 1 },
-        { q: "Který typ hemolýzy je typický pro paroxysmální noční hemoglobinurii (PNH)?", options: ["Extravaskulární imunokomplexová hemolýza", "Chronická intravaskulární hemolýza zprostředkovaná komplementem (defekt GPI kotvy)", "Osmotická lýza v ledvinných tubulech"], correct: 1 },
-        { q: "Jaký test je zlatým standardem pro průkaz klonální populace u PNH?", options: ["Průtoková cytometrie (CD55, CD59, FLAER)", "Osmotická rezistence erytrocytů", "Přímý Coombsův test"], correct: 0 },
-        { q: "Co znamená pozitivní přímý antiglobulinový test (PAT / Coombs) s polyspecifickým činidlem?", options: ["Přítomnost volných protilátek v séru dárce", "Navázání protilátek (IgG) a/nebo komplementu (C3d) in vivo na povrch erytrocytů", "Definitivní průkaz vrozené sférocytózy"], correct: 1 },
-        { q: "Jaký je rozdíl mezi teplými a chladovými autoimunitními hemolytickými anémiemi (AIHA) z hlediska protilátek?", options: ["Teplé jsou typicky IgM s optimem při 4 °C, chladové IgG při 37 °C", "Teplé jsou typicky IgG (často s vazbou C3d), chladové jsou nejčastěji IgM aglutininy (často u chladového aglutininového syndromu)", "Obě formy jsou zprostředkovány výhradně IgA"], correct: 1 },
-        { q: "Který nález v nátěru periferní krve je nejtypičtější pro mikroangiopatickou hemolytickou anémii (MAHA)?", options: ["Howell-Jollyho tělíska", "Schistocyty (fragmentované erytrocyty)", "Rouleaux formace"], correct: 1 },
-        { q: "Jaký je klíčový patofyziologický mechanismus trombotické trombocytopenické purpury (TTP)?", options: ["Těžký deficit aktivity ADAMTS13 vedoucí k akumulaci ultra-velkých multimerů vWF", "Nadprodukce trombopoetinu játry", "Defekt receptoru GPIb/IX/V"], correct: 0 },
-        { q: "Co je typické pro megaloblastovou anémii v nátěru periferní krve a kostní dřeni?", options: ["Mikrocytóza a hypochromie", "Hypersegmentované neutrofily a asynchronie zrání jádra a cytoplazmy (megaloblastóza)", "Tečkování erytrocytů bazofilními granuly"], correct: 1 },
-        { q: "Který metabolit se hromadí v krvi a moči u deficitu vitaminu B12, nikoli však u izolovaného deficitu kyseliny listové?", options: ["Kyselina methylmalonová", "Kyselina homogentisová", "Kyselina orotová"], correct: 0 },
-        { q: "Jaký je nejčastější mechanizmus vzniku perniciózní anémie?", options: ["Autoimunitní atrofická gastritida s protilátkami proti parietálním buňkám a/nebo vnitřnímu faktoru", "Chronické krvácení z hemoroidů", "Malabsorpce v duodenu po resekci žlučníku"], correct: 0 },
-        { q: "Co je to sideroblastická anémie z hlediska mitochondrií erytroidních prekurzorů?", options: ["Porucha zabudování železa do hemu s tvorbou prstencových sideroblastů", "Nadměrná syntéza globinových řetězců alfa", "Ztráta GPI kotvy na membráně"], correct: 0 },
-        { q: "Jaký je hlavní genetický podklad alfa-talasemie?", options: ["Bodová mutace beta-globinového genu na chromozomu 11", "Nejčastěji delece jednoho až čtyř genů pro alfa-globin na chromozomu 16", "Translatovaná fúze BCR-ABL1"], correct: 1 },
-        { q: "Jaký je rozdíl mezi talasémií minor a talasémií major?", options: ["Minor je obvykle asymptomatická/mírná mikrocytóza, major znamená těžkou transfuzně dependentní anémii", "Major je vždy bez anémie a s vysokým feritinem", "Minor vyžaduje alogenní transplantaci v novorozeneckém věku"], correct: 0 },
-        { q: "Jaký hemoglobin dominuje u zdravého dospělého člověka?", options: ["HbF (α2γ2)", "HbA (α2β2)", "HbS (α2βS2)"], correct: 1 },
-        { q: "Co je to hyperhemolytická krize u srpkovité anémie?", options: ["Akutní zástava erytropoézy po infekci parvovirem B19", "Akutní destrukce vlastních i transfundovaných erytrocytů s poklesem Hb pod výchozí hodnotu a nízkými retikulocyty", "Sekvestrace krve v játrech bez hemolýzy"], correct: 1 },
-        { q: "Který nález v periferní krvi ukazuje na funkční hyposplenismus nebo asplenii?", options: ["Howell-Jollyho tělíska a Heinzova tělíska", "Burr cells (echinocyty)", "Codocyty pouze při jaterním selhání"], correct: 0 },
-        { q: "Jaká mutace je nejčastější u polycythemia vera (PV)?", options: ["JAK2 V617F (v exonu 14)", "MPL W515L", "CALR exon 9 delece"], correct: 0 },
-        { q: "Který parametr odlišuje polycythemia vera od sekundární eryrocytózy nejčastěji?", options: ["Nízká až supresivní hladina sérového erytropoetinu (EPO) u PV", "Vyšší hodnota MCV u sekundární eryrocytózy", "Chybění trombocytózy u PV"], correct: 0 },
-        { q: "Která mutace je spojena s nejvyšším rizikem trombózy u esenciální trombocytémie (ET)?", options: ["CALR typ 1", "JAK2 V617F", "Mutace genu TET2"], correct: 1 },
-        { q: "Co je typickým znakem primární myelofibrózy (PMF) v periferním nátěru?", options: ["Leukerytroblastický obraz a dakryocyty (slzovité erytrocyty)", "Pure red cell aplasia", "Dominující eozinofilie > 50 %"], correct: 0 },
-        { q: "Jaká chromozomální aberace je definující pro chronickou myeloidní leukémii (CML)?", options: ["t(15;17)(q24;q21)", "t(9;22)(q34;q11) – Philadelphia chromozom (fúzní gen BCR::ABL1)", "del(5q)"], correct: 1 },
-        { q: "Jaký je mechanizmus účinku tyrozinkinázových inhibitorů (TKI) u CML?", options: ["Inhibice aktivity fúzní kinázy BCR::ABL1 v ATP vazebném místě", "Degradace proteazomu v myeloblastech", "Přímá vazba na CD20"], correct: 0 },
-        { q: "Co značí mutace ABL1 T315I u rezistentní CML?", options: ["Zvýšenou citlivost na imatinib", "„Gatekeeper“ mutaci rezistentní vůči většině TKI 1. a 2. generace (citlivá mj. na ponatinib či asciminib)", "Zánik Philadelphia chromozomu"], correct: 1 },
-        { q: "Který cytogenetický/molekulární nález je typický pro akutní promyelocytární leukémii (APL)?", options: ["t(15;17) vedoucí k fúzi PML::RARA", "inv(3)(q21q26.2)", "t(12;21)"], correct: 0 },
-        { q: "Jaká terapie je základem léčby APL a jaké závažné komplikace se u ní obáváme?", options: ["ATRA a arsenik; riziko diferenciačního syndromu a DIC", "Fludarabin; riziko tumor lysis syndromu bez koagulopatie", "Hydroxyurea; riziko aplastické krize"], correct: 0 },
-        { q: "Jaký je prahový podíl blastů v kostní dřeni pro klasickou diagnózu akutní leukémie (dle WHO/ICC kontextu, mimo specifické fúze)?", options: ["≥ 5 %", "≥ 20 % (u řady definovaných genetických entit může být diagnóza stanovena i při nižším podílu)", "≥ 50 %"], correct: 1 },
-        { q: "Co jsou Auerovy tyče a kde se typicky vyskytují?", options: ["Krystalické azurofilní inkluze z myeloperoxidázy; typické pro myeloidní blasty (AML)", "Inkluze v zralých B-lymfocytech u CLL", "Fragmenty jaderné membrány v trombocytech"], correct: 0 },
-        { q: "Který imunofenotyp je charakteristický pro chronickou lymfocytární leukémii (CLL)?", options: ["CD19+, CD5+, CD23+, slabá exprese sIg a CD20, CD79b-", "CD10+, TdT+, CD34+, CD19-", "CD138+, CD38+, cytoplasmic kappa/lambda restriction without CD19"], correct: 0 },
-        { q: "Který prognostický marker u CLL predikuje rezistenci na chemoimunoterapii a vyžaduje cílenou léčbu (iBTKi/BCL2i)?", options: ["Del(13q14) jako jediná změna", "Abnormality TP53 (del(17p) a/nebo mutace TP53)", "Mutovaný IGHV"], correct: 1 },
-        { q: "Jaký je typický nález u vlasatobuněčné leukémie (hairy cell leukemia)?", options: ["Mutace BRAF V600E, splenomegalie, pancytopenie a pozitivita TRAP/CD11c, CD25, CD103, CD123", "t(8;14) a vysoký počet cirkulujících blastů", "Monoklonální IgM paraprotein > 50 g/l s lytickými ložisky"], correct: 0 },
-        { q: "Jaký je rozdíl mezi monoklonální gamapatií nejasného významu (MGUS) a mnohočetným myelomem?", options: ["U MGUS je paraprotein < 30 g/l, klonální plazmatické buňky v kostní dřeni < 10 % a chybí CRAB/SLiM znaky orgánového poškození", "U MGUS jsou vždy přítomny lytické kostní léze", "U mnohočetného myelomu chybí M-komponenta"], correct: 0 },
-        { q: "Co značí zkratka CRAB u mnohočetného myelomu?", options: ["Hyperkalcémie, renální insuficience, anémie, kostní léze", "Koagulopatie, retikulocytóza, ascites, bradykardie", "Kryoglobulinémie, neutropenie, splenomegalie, trombóza"], correct: 0 },
-        { q: "Které onemocnění je typicky spojeno s mutací MYD88 L265P a produkcí monoklonálního IgM?", options: ["Waldenströmova makroglobulinémie (lymfoplazmocytární lymfom)", "Hodgkinský lymfom", "Burkittův lymfom"], correct: 0 },
-        { q: "Které buňky jsou patognomické pro klasický Hodgkinský lymfom?", options: ["Reed-Sternbergovy buňky (typicky CD15+, CD30+, PAX5 slabě)", "Sézaryho buňky", "Blastické plazmacytoidní dendritické buňky"], correct: 0 },
-        { q: "Který cytogenetický nález je charakteristický pro Burkittův lymfom?", options: ["Translokace genu MYC (nejčastěji t(8;14))", "t(11;14) (CCND1::IGH)", "t(14;18) (BCL2::IGH)"], correct: 0 },
-        { q: "Který lymfom je typicky asociován s translokací t(11;14) a overexpresí cyklinu D1?", options: ["Folikulární lymfom", "Lymfom z plášťové zóny (MCL)", "MALT lymfom"], correct: 1 },
-        { q: "Jaký je nejčastější mechanizmus vzniku získané aplastické anémie?", options: ["T-buněčně zprostředkovaná autoimunitní destrukce hematopoetických kmenových buněk", "Vrozená mutace genu FANCA u všech pacientů", "Nadbytek vitaminu B12"], correct: 0 },
-        { q: "Který laboratorní parametr je nejdůležitější pro odlišení těžké aplastické anémie od hypoplastického MDS?", options: ["Histologické a cytogenetické/molekulární vyšetření trepanobiopsie kostní dřeně (dysplazie, klonální aberace)", "Hodnota INR", "Hladina haptoglobinu"], correct: 0 },
-        { q: "Jaký je rozdíl mezi imunitní trombocytopenií (ITP) a pseudotrombocytopenií?", options: ["Pseudotrombocytopenie je in vitro shlukování destiček (nejčastěji v EDTA) bez reálného rizika krvácení", "ITP je vždy způsobena nedostatkem vitaminu K", "U pseudotrombocytopenie je vždy přítomna splenomegalie"], correct: 0 },
-        { q: "Jaký je první krok při podezření na heparinem indukovanou trombocytopenii (HIT)?", options: ["Okamžité vysazení veškerého heparinu (včetně proplachů) a nasazení alternativního neheparinového antikoagulancia", "Podání koncentrátu trombocytů k profylaxi", "Zahájení léčby warfarinem v nasycovací dávce"], correct: 0 },
-        { q: "Proč je podání warfarinu v akutní fázi HIT kontraindikováno/nebezpečné?", options: ["Rychle snižuje protein C a může vyvolat venózní gangrénu končetin", "Způsobuje okamžitou hemolýzu erytrocytů", "Neutralizuje účinek argatrobanu na trombocyty"], correct: 0 },
-        { q: "Jaký je princip funkčního HIPA / SRA testu u HIT?", options: ["Průkaz protilátek PF4-heparin schopných aktivovat dárcovské trombocyty v přítomnosti nízké koncentrace heparinu", "Měření doby srážení po přidání hadího jedu", "Stanovení hladiny fibrinogenu koagulační metodou"], correct: 0 },
-        { q: "Co je to von Willebrandova choroba (vWD) a jaký je její základní laboratorní obraz?", options: ["Porucha adheze/agregace destiček a sekundárně stabilizace FVIII; často normální PT, prodloužené/normální aPTT a snížená aktivita vWF", "Izolovaný deficit faktoru XII s těžkým krvácením", "Nadměrná tvorba plazminogenu"], correct: 0 },
-        { q: "Jaký je rozdíl mezi vWD typu 1, typu 2 a typu 3?", options: ["Typ 1 je kvantitativní parciální deficit, typ 2 kvalitativní defekt, typ 3 téměř úplné chybění vWF", "Typ 3 je nejlehčí forma zjištěná náhodně", "Typ 1 je vždy získaný u lymfoproliferací"], correct: 0 },
-        { q: "Který test odliší cirkulační inhibitor (např. získaný inhibitor FVIII) od prostého deficitu faktoru?", options: ["Korekční (míchací) test plazmy (mixing study) – inhibitor nekoriguje prodloužené aPTT po inkubaci", "Stanovení D-dimerů", "Vyšetření retikulocytů"], correct: 0 },
-        { q: "Jaký je nejčastější klinický projev získané hemofilie A?", options: ["Náhlé, často závažné krvácení u starších osob bez rodinné anamnézy s izolovaně prodlouženým aPTT", "Chronická anémie od dětství bez krvácení", "Rekurentní hluboké žilní trombózy"], correct: 0 },
-        { q: "Který typ trombofilie je nejčastější v evropské populaci?", options: ["Deficit antitrombinu", "Leidenská mutace faktoru V (FVR Leiden, G1691A)", "Deficit proteinu S"], correct: 1 },
-        { q: "Proč je faktor V Leiden rezistentní vůči aktivovanému proteinu C (APC rezistence)?", options: ["Mutace ruší štěpné místo pro APC na molekule faktoru Va", "Zvyšuje syntézu trombomodulinu", "Blokuje vazbu heparinu na antitrombin"], correct: 0 },
-        { q: "Který laboratorní nález je charakteristický pro antifosfolipidový syndrom (APS)?", options: ["Perzistující pozitivita lupus antikoagulancia, antikardiolipinových protilátek nebo anti-β2-glykoproteinu I (≥ 12 týdnů)", "Izolovaný deficit faktoru IX", "Negativní aPTT za všech okolností"], correct: 0 },
-        { q: "Jaký je paradoxní laboratorní obraz lupus antikoagulancia (LA) in vitro?", options: ["Prodlužuje fosfolipid-dependentní testy (např. aPTT), ale in vivo je spojeno s trombózami a/nebo potraty", "Zkracuje INR na 0,4", "Způsobuje hyperfibrinogenémii > 15 g/l"], correct: 0 },
-        { q: "Jaký je hlavní rozdíl mezi diseminovanou intravaskulární koagulací (DIC) a primární hyperfibrinolýzou?", options: ["U DIC dochází k systémové aktivaci koagulace se spotřebou destiček a faktorů, zvýšenými D-dimery a schistocyty; u primární fibrinolýzy chybí mikrotromby a schistocyty", "U DIC jsou D-dimery vždy negativní", "U primární fibrinolýzy je vždy těžká trombocytóza"], correct: 0 },
-        { q: "Který marker je typicky snížen u akutní dekompenzované DIC?", options: ["Fibrinogen, antitrombin a počet trombocytů", "Haptoglobin pouze u trombocytózy", "Bilirubin na podhodnotě"], correct: 0 },
-        { q: "Který lék je antifibrinolytikum působící inhibicí vazby plazminogenu na fibrin?", options: ["Kyselina tranexamová", "Fondaparinux", "Dabigatran"], correct: 0 },
-        { q: "Jaký je hlavní mechanizmus účinku nízkomolekulárních heparinů (LMWH) ve srovnání s nefrakcionovaným heparinem (UFH)?", options: ["Vyšší poměr anti-Xa / anti-IIa aktivity a předvídatelnější farmakokinetika", "Přímá inhibice cyklooxygenázy-1", "Reverzibilní blokáda GPIIb/IIIa"], correct: 0 },
-        { q: "Který test se používá ke kontrole antikoagulačního účinku LMWH u pacientů se závažnou renální insuficiencí nebo v těhotenství?", options: ["Anti-Xa aktivita", "Quickův test (INR)", "Trombinový čas"], correct: 0 },
-        { q: "Které reverzní činidlo (antidotum) je specifické pro dabigatran?", options: ["Idarucizumab", "Andexanet alfa (pouze pro heparin)", "Protamin-sulfát"], correct: 0 },
-        { q: "Jaký je rozdíl v reverzi krvácení u apixabanu/rivaroxabanu oproti warfarinu?", options: ["U anti-Xa DOAC se zvažuje andexanet alfa (případně 4-faktorový PCC), u warfarinu vitamin K + 4-faktorový PCC", "U warfarinu je idarucizumab lékem volby", "U DOAC se vždy podává protamin-sulfát"], correct: 0 },
-        { q: "Jaký je typický nález u Glanzmannovy trombastenie?", options: ["Chybění nebo dysfunkce integrinu αIIbβ3 (GPIIb/IIIa) s normálním počtem destiček a poruchou agregace na většinu agonistů kromě ristocetinu", "Chybění GPIb s obřími destičkami", "Deficit faktoru XIII"], correct: 0 },
-        { q: "Který syndrom je charakterizován makrotrombocytopenií, Döhleho tělísky v neutrofilech a variabilním postižením ledvin/sluchu/oka?", options: ["MYH9-related disorder (dříve May-Hegglinova anomálie)", "Bernard-Soulierův syndrom", "Wiskott-Aldrichův syndrom"], correct: 0 },
-        { q: "Co je to Bernard-Soulierův syndrom?", options: ["Vrozený defekt komplexu GPIb/IX/V vedoucí k poruše adheze destiček a velkým trombocytům (bez agregace na ristocetin, nekorigované normální plazmou)", "Autoimunitní destrukce megakaryocytů po transfuzi", "Nadbytek faktoru VIII"], correct: 0 },
-        { q: "Jaký je hlavní rozdíl mezi klasickou transfuzní reakcí FNHTR a TRALI?", options: ["FNHTR je febrilní reakce (cytokiny/protilátky), TRALI je akutní nekardiogenní plicní edém do 6 hodin po transfuzi", "TRALI je vždy provázeno masivní hemoglobinurií", "FNHTR vždy vyžaduje intubaci a ECMO"], correct: 0 },
-        { q: "Který typ transfuzní komplikace se rozvíjí v důsledku imunologické reakce dárcovských T-lymfocytů proti tkáním příjemce?", options: ["Transfuze-asociovaná nemoc štěpu proti hostiteli (TA-GVHD)", "TACO (transfusion-associated circulatory overload)", "Pozdní hemolytická reakce"], correct: 0 },
-        { q: "Jaká úprava transfuzního přípravku je nezbytná k prevenci TA-GVHD u vysoce rizikových pacientů?", options: ["Ozáření (iradiace) přípravku gama/rentgenovým zářením", "Ohřátí na 45 °C po dobu 30 minut", "Promytí fyziologickým roztokem bez filtrace"], correct: 0 },
-        { q: "Jaký je rozdíl mezi TACO a TRALI z hlediska kliniky a krevního tlaku/BNP?", options: ["TACO je objemové přetížení (často hypertenze, zvýšené BNP, dobrá odpověď na diuretika), TRALI je plicní poškození (častěji hypotenze, normální/mírně zvýšené BNP)", "U TACO je vždy těžká trombocytopenie", "U TRALI je vždy přítomen pozitivní přímý Coombsův test"], correct: 0 },
-        { q: "Co znamená pojem „fenotypově sladěná“ (matched) transfuze u pacientů se srpkovitou anémií?", options: ["Shodu minimálně v AB0, RhD a profylakticky v C, c, E, e a K (Kell) k omezení aloimunizace", "Použití výhradně nízkomolekulárního heparinu v vaku", "Transfuzi bez křížové zkoušky"], correct: 0 },
-        { q: "Jaký je nejčastější účel deleukotizace transfuzních přípravků?", options: ["Snížení rizika FNHTR, HLA aloimunizace a přenosu některých intracelulárních patogenů (např. CMV)", "Zvýšení hematokritu erymasy nad 0,90", "Prodloužení expirace na 5 let"], correct: 0 },
-        { q: "Jaký je mechanismus účinku emicizumabu u hemofilie A?", options: ["Bispecifická monoklonální protilátka napodobující kofaktorovou funkci aktivovaného faktoru VIII (přemosťuje FIXa a FX)", "Přímá náhrada plazminogenu", "Inhibice antitrombinu v játrech"], correct: 0 },
-        { q: "Jaký je typický laboratorní obraz u vrozeného afibrinogenémie vs. dysfibrinogenémie?", options: ["U afibrinogenémie je fibrinogen neměřitelný/extrémně nízký, u dysfibrinogenémie může být imunologická hladina normální, ale funkční aktivita (Clauss) nízká", "U dysfibrinogenémie je vždy prodloužené INR přes 10 při normálním aPTT", "U afibrinogenémie je vždy zvýšený počet retikulocytů"], correct: 0 },
-        { q: "Co znamená nález izolovaně prodlouženého trombinového času (TT) při normálním PT a aPTT?", options: ["Poruchu přeměny fibrinogenu na fibrin (hypo/dysfibrinogenémie), přítomnost heparinu/přímých inhibitorů trombinu nebo FDP", "Deficit faktoru XII", "Leidenskou mutaci"], correct: 0 },
-        { q: "Jaký je hlavní účel vyšetření hladiny haptoglobinu při podezření na hemolýzu?", options: ["Haptoglobin váže volný hemoglobin, takže při intravaskulární hemolýze klesá (může být falešně nízký i při jaterním selhání)", "Haptoglobin zvyšuje agregaci destiček", "Haptoglobin slouží k určení RhD fenotypu"], correct: 0 },
-        { q: "Který laboratorní parametr je nejspolehlivějším ukazatelem závažnosti tumor lysis syndromu (TLS)?", options: ["Hyperurikémie, hyperkalémie, hyperfosfatémie a sekundární hypokalcémie", "Izolovaná leukopenie", "Snížený INR"], correct: 0 },
-        { q: "Jaký je rozdíl mezi paraneoplastickou a reaktivní trombocytózou?", options: ["Reaktivní (sekundární) trombocytóza je zprostředkována cytokiny (např. IL-6) bez klonální mutace; u klonálních MPN je přítomna somatická mutace (JAK2, CALR, MPL)", "U reaktivní trombocytózy jsou vždy přítomny Auerovy tyče", "Klonální trombocytóza nikdy nezvyšuje riziko trombózy"], correct: 0 },
-        { q: "Co je to myelophtisická anémie?", options: ["Anémie (často leukerytroblastická) způsobená vytěsněním krvetvorby v kostní dřeni (např. metastázami, fibrózou, granulomy)", "Anémie z nadbytku kyseliny listové", "Anémie při nadměrném pití vody"], correct: 0 },
-        { q: "Který znak je typický pro chronickou eozinofilní leukémii (CEL) oproti reaktivní eozinofilii?", options: ["Průkaz klonality (cytogenetické/molekulární alterace) a/nebo zvýšený podíl blastů (≥ 2 % v krvi nebo ≥ 5–19 % v dřeni)", "Negativní tryptáza za všech okolností", "Přítomnost t(15;17)"], correct: 0 },
-        { q: "Co je to mastocytóza z hlediska hematologie a jaký marker se běžně vyšetřuje?", options: ["Klonální proliferace žírných buněk (často KIT D816V); vyšetřuje se sérová tryptáza", "Deficit faktoru XI; vyšetřuje se D-dimer", "Porucha GPI kotvy; vyšetřuje se feritin"], correct: 0 },
-        { q: "Jaký je význam minimální reziduální choroby (MRD) u akutních leukémií?", options: ["Citlivé sledování přetrvávajících leukemických buněk pod hranicí mikroskopie k odhadu rizika relapsu a vedení léčby", "Nahrazuje nutnost určit krevní skupinu", "Slouží pouze ke stanovení krevního tlaku"], correct: 0 },
-        { q: "Co je to cytogenetická „complex karyotype“ (typicky ≥ 3 klonální aberace) u AML?", options: ["Obvykle nepříznivý prognostický znak spojený s horší odpovědí na standardní chemoterapii", "Vždy příznivý znak s > 95 % vyléčením bez transplantace", "Artefakt fixace nátěru"], correct: 0 },
-        { q: "Která mutace NPM1 u AML (bez souběžné FLT3-ITD s vysokou alelickou zátěží) se tradičně řadí mezi příznivější prognostické faktory?", options: ["Mutace genu NPM1", "Delece 7q jako jediná změna", "Mutace TP53"], correct: 0 },
-        { q: "Jaký je rozdíl mezi karcinomem/lymfomem a plazmocelulární dyskrazií v elektroforéze sérových bílkovin (ELFO)?", options: ["U monoklonálních gamapatií je ostrý úzký vrchol (M-gradient) v gama (případně beta) oblasti, u chronických zánětů široké polyklonální zvýšení", "U myelomu je vždy chybějící albumin pod 5 g/l jako jediný nález", "ELFO dokáže odlišit krevní skupinu AB0"], correct: 0 },
-        { q: "Co je to Bence-Jonesova bílkovina?", options: ["Volné monoklonální lehké řetězce imunoglobulinů (kappa nebo lambda) vylučované močí", "Glykosylovaný hemoglobin", "Srážecí faktor VII"], correct: 0 },
-        { q: "Který typ amyloidózy je nejčastěji spojen s plazmocelulární dyskrazií?", options: ["AL amyloidóza (z lehkých řetězců imunoglobulinů)", "AA amyloidóza (výhradně z přenosu transferinu)", "ATTR amyloidóza (vždy z deficitu G6PD)"], correct: 0 },
-        { q: "Jaký je základní princip průtokové cytometrie v hematologii?", options: ["Analýza světelných rozptylů (FSC/SSC) a fluorescenčně značených monoklonálních protilátek na jednotlivých buňkách v proudu", "Separace proteinů podle izoelektrického bodu v gelu", "Měření doby srážení po přidání kaolinu"], correct: 0 },
-        { q: "Který marker je typicky asociován s časnými hematopoetickými prekurzory/blasty?", options: ["CD34", "CD235a (glykoforin A) pouze na zralých trombocytech", "CD61 pouze na B-lymfocytech"], correct: 0 },
-        { q: "Jaký je rozdíl mezi „sekundární“ a „terciární“ profylaxí u hemofilie?", options: ["Sekundární profylaxe začíná po opakovaném krvácení/kloubním postižení, terciární po rozvoji chronické artropatie", "Terciární profylaxe se podává jen perorálně", "Sekundární profylaxe znamená podání plné krve"], correct: 0 },
-        { q: "Co je to inhibitorová hemofilie?", options: ["Stav, kdy se u pacienta s hemofilií vytvoří aloprotilátky (inhibitory) neutralizující podané koagulační faktory (nejčastěji FVIII)", "Vrozený nedostatek trombopoetinu", "Zvýšená hladina antitrombinu"], correct: 0 },
-        { q: "Jaký je typický laboratorní obraz u deficitu faktoru XII?", options: ["Výrazně prodloužené aPTT při normálním PT, ale bez klinického krvácivého stavu (spíše diskuze o trombóze/bezpříznakovost)", "Těžké kloubní krvácení od novorozeneckého věku", "Pozitivní přímý Coombsův test"], correct: 0 },
-        { q: "Proč se u pacientů s podezřením na vrozený deficit proteinu C nebo S nehodnotí tyto hladiny spolehlivě během akutní trombózy nebo léčby warfarinem?", options: ["Akutní fáze a vitamin-K antagonisté mohou hladiny sekundárně snížit a vést k falešně pozitivní diagnóze", "Warfarin zvyšuje hladinu proteinu C desetinásobně", "Protein C je vázán na hemoglobin"], correct: 0 },
-        { q: "Jaký je význam vyšetření „prothrombin time“ (PT) v souvislosti s faktorem VII?", options: ["Faktor VII má nejkratší biologický poločas (cca 3–6 h), proto PT citlivě reaguje na časné poruchy syntézy v játrech", "Faktor VII ovlivňuje pouze počet retikulocytů", "PT je zcela necitlivý na jaterní selhání"], correct: 0 },
-        { q: "Jaký je klíčový rozdíl mezi akutní a chronickou GVHD po alogenní transplantaci krvetvorných buněk?", options: ["Akutní typicky postihuje kůži, GIT a játra (často do 100 dnů), chronická má rysy autoimunity/fibózy a multiorgánového postižení", "Chronická GVHD je vždy přítomna už před transplantací", "Akutní GVHD postihuje výhradně nehty"], correct: 0 },
-        { q: "Co znamená pojem „chimerismus“ po alogenní transplantaci krvetvorných buněk?", options: ["Současnou přítomnost buněk příjemce a dárce (smíšený chimerismus) nebo převahu/100 % dárcovských buněk (kompletní chimerismus)", "Změnu krevní skupiny ze 4 na 2", "Přítomnost dvou různých jader v jednom erytrocytu"], correct: 0 },
-        { q: "Jaký je hlavní rizikový faktor pro vznik veno-okluzivní choroby jater / sinusoidálního obstrukčního syndromu (SOS/VOD) po HSCT?", options: ["Intenzivní myeloablativní přípravný režim (včetně alkylujících látek/radioterapie) a předchozí jaterní onemocnění", "Nedostatek vitaminu K po odběru", "Nízký INR"], correct: 0 },
-        { q: "Jaký je rozdíl mezi přímým a nepřímým antiglobulinovým testem (PAT vs. NAT)?", options: ["PAT detekuje protilátky již navázané na erytrocytech pacienta; NAT detekuje volné protilátky v séru/plazmě pacienta", "NAT se používá pouze k počítání trombocytů", "PAT dokáže určit pouze krevní skupinu AB0"], correct: 0 },
-        { q: "Co je to „mixed-field“ (smíšená) aglutinace při vyšetření krevní skupiny?", options: ["Přítomnost dvou odlišných populací erytrocytů (např. po transfuzi erymasy skupiny 0 příjemci skupiny A nebo po transplantaci)", "Chybění centrifugy", "Falešná pozitivita vlivem hemolýzy"], correct: 0 },
-        { q: "Jaký je hlavní význam vyšetření „eluce“ u autoimunitní hemolytické anémie?", options: ["Uvolnění protilátek z povrchu erytrocytů pro určení jejich specificity a detekci skrytých aloprotilátek", "Snížení hladiny draslíku v séru", "Stanovení počtu monocytů"], correct: 0 },
-        { q: "Který typ anémie se typicky pojí s „bite cells“ (vykousnuté buňky) a Heinzovými tělísky?", options: ["Oxidační hemolýza (např. deficit G6PD po spouštěči)", "Sideropenická anémie", "Anémie z chronického onemocnění"], correct: 0 },
-        { q: "Jaký je rozdíl mezi „intravaskulární“ a „extravaskulární“ hemolýzou z hlediska moči?", options: ["U výrazné intravaskulární hemolýzy se může objevit hemoglobinurie (tmavá moč), u extravaskulární dominuje urobilinogen/zvýšený nekonjugovaný bilirubin v séru", "U extravaskulární hemolýzy je vždy makroskopická hematurie", "U intravaskulární hemolýzy je bilirubin vždy 0"], correct: 0 },
-        { q: "Co je to „cold agglutinin disease“ (CAD) z hlediska patogeneze?", options: ["Klonální B-buněčné onemocnění kostní dřeně produkující chladové IgM autoprotilátky (často proti antigenu I)", "Vrozený deficit faktoru VIII", "Nedostatek kyseliny listové"], correct: 0 },
-        { q: "Jaký je nejčastější důvod falešně nízkého HbA1c u hematologických onemocnění?", options: ["Zkrácené přežívání erytrocytů (hemolýza, krvácení, po transfuzi) nebo stav po léčbě erytropoetinem", "Vysoký počet trombocytů > 450 × 10⁹/l", "Mírná dehydratace"], correct: 0 }
-    ];
-
-    const proQuestions = [
-        { q: "Která molekulární abnormalita u AML je v klasifikaci WHO 2022 i ICC považována za definující pro AML bez ohledu na procento blastů (při splnění morfologické/klinické korelace), přičemž u ICC je však zachována minimální hranice 10 % blastů?", options: ["Přestavba KMT2A (např. t(9;11)) a NPM1 mutace", "Izolovaná mutace TET2", "Izolovaná del(20q)"], correct: 0 },
-        { q: "Jaký je klíčový prognostický význam vysoké alelové zátěže (high allelic ratio) vs. přítomnosti FLT3-ITD u AML v aktualizovaných doporučeních ELN 2022?", options: ["V ELN 2022 je FLT3-ITD vždy řazena do kategorie středního rizika (intermediate), bez ohledu na alelový poměr či přítomnost NPM1", "FLT3-ITD s NPM1 mutací je vždy příznivé riziko", "FLT3-ITD se v ELN 2022 nehodnotí"], correct: 0 },
-        { q: "Který typ mutace TP53 u MDS definuje „bi-allelic“ (multi-hit) TP53 stav spojený s nejhorší prognózou?", options: ["Dvě a více mutací TP53, nebo jedna mutace spojená s delecí 17p/cnLOH, či VAF > 50 % (zpravidla)", "Pouze heterozygotní mutace s VAF < 5 %", "Jakákoli synonymní polymorfní varianta"], correct: 0 },
-        { q: "U kterého podtypu MDS je del(5q) jako izolovaná změna (nebo s 1 další změnou mimo -7/del(7q)) spojena s výbornou odpovědí na lenalidomid?", options: ["MDS s izolovanou del(5q) (5q- syndrom)", "MDS-IB2 (s nadbytkem blastů)", "Chronická myelomonocytární leukémie (CMML)"], correct: 0 },
-        { q: "Jaký je hlavní mechanismus účinku lenalidomidu u MDS s del(5q)?", options: ["Vazba na cereblon (CRBN) a indukce ubikvitinace a degradace CK1α (CSNK1A1), jehož gen leží v del(5q) regionu (haploinsuficience)", "Přímá inhibice DNA metyltransferázy", "Ireverzibilní blokáda ATP vazebného místa v KIT"], correct: 0 },
-        { q: "Který lék je schválen pro cílenou léčbu anémie u pacientů s nízce rizikovým MDS s prstencovými sideroblasty (SF3B1+) jako tzv. „erythroid maturation agent“?", options: ["Luspatercept (váže ligandy superrodiny TGF-β a inhibuje signalizaci Smad2/3)", "Romiplostim", "Ruxolitinib"], correct: 0 },
-        { q: "Jaká je diagnostická definice VEXAS syndromu, nově popsaného autoinflamatorního a hematologického onemocnění?", options: ["Somatická mutace v genu UBA1 (vázaném na X chromozom) v hematopoetických buňkách spojená s vakuolizací myeloidních a erytroidních prekurzorů", "Vrozený deficit ADAMTS13", "Translatovaná fúze FIP1L1::PDGFRA"], correct: 0 },
-        { q: "Který gen je typicky mutován u 80–90 % případů MDS s prstencovými sideroblasty (MDS-SF3B1)?", options: ["SF3B1 (komponenta spliceosomu)", "SRSF2 výhradně v 100 % případů", "DNMT3A"], correct: 0 },
-        { q: "Jaká je hlavní role mutace ASXL1 u MPN (zejména PMF) a CMML?", options: ["Jde o vysoce rizikovou mutaci (HMR) spojenou s horším přežitím a vyšším rizikem leukemické transformace", "Zaručuje 100 % molekulární remisi po interferonu", "Chrání před vznikem trombózy"], correct: 0 },
-        { q: "Co je charakteristickým rysem myelo/lymfoidních neoplazií s eozinofilií a přestavbou PDGFRA (nejčastěji FIP1L1::PDGFRA)?", options: ["Extrémně dobrá citlivost na nízké dávky imatinibu", "Úplná rezistence na všechny TKI", "Vždy chybějící splenomegalie a normální tryptáza"], correct: 0 },
-        { q: "Který z následujících nálezů odlišuje „double-hit“ / „high-grade B-cell lymphoma with MYC and BCL2 (and/or BCL6) rearrangements“ (WHO 2022) od běžného DLBCL?", options: ["Současná přestavba (rearrangement) MYC a BCL2 (případně dle starších/ICC kritérií i BCL6) prokázaná pomocí FISH", "Pouze imunohistochemická koexprese proteinů MYC a BCL2 („double-expressor“)", "Přítomnost t(11;14)"], correct: 0 },
-        { q: "Jaký je klíčový rozdíl mezi „cell-of-origin“ subtypy DLBCL (GCB vs. ABC/non-GCB) z hlediska molekulárních drah?", options: ["ABC typ vykazuje chronickou aktivaci B-buněčného receptoru (BCR) a dráhy NF-κB (např. mutace MYD88, CD79B)", "GCB typ je definován mutací BRAF V600E", "ABC typ nemá nikdy přítomnou expresi CD20"], correct: 0 },
-        { q: "Jaký je mechanismus účinku bispecifických protilátek typu T-cell engager (např. epcoritamab, glofitamab, mosunetuzumab) u relabujících B-lymfomů?", options: ["Přemostění CD3 na T-lymfocytech a CD20 na nádorových B-buňkách, což aktivuje T-buněčnou cytotoxickou odpověď", "Přímá inhibice proteazomu v jádře B-lymfocytů", "Blokáda receptoru pro erytropoetin"], correct: 0 },
-        { q: "Který hlavní nežádoucí účinek je specifický pro CAR-T terapii i T-cell engager bispecifické protilátky a vyžaduje často podání tocilizumabu?", options: ["Syndrom z uvolnění cytokinů (CRS)", "Heparinem indukovaná trombocytopenie (HIT)", "Syndrom destrukce erytrocytů (AIHA)"], correct: 0 },
-        { q: "Co je to ICANS v kontextu buněčné terapie (CAR-T)?", options: ["Imunitními efektorovými buňkami asociovaný neurotoxický syndrom (projevuje se např. zmateností, poruchou písma/afázií až edémem mozku)", "Vrozená koagulopatie z deficitu faktoru V", "Chronická forma GVHD postihující pouze plíce"], correct: 0 },
-        { q: "Který cílový antigen je nejčastěji využíván pro CAR-T terapii u relabujícího/refrakterního mnohočetného myelomu?", options: ["BCMA (B-cell maturation antigen)", "CD20", "CD33"], correct: 0 },
-        { q: "Jaký je rozdíl mezi „monoclonal B-cell lymphocytosis“ (MBL) a CLL z hlediska absolutního počtu klonálních B-buněk v periferní krvi?", options: ["U MBL je počet klonálních B-buněk < 5 × 10⁹/l bez lymfadenopatie, organomegalie či cytopenie; u CLL je ≥ 5 × 10⁹/l", "U MBL je počet > 50 × 10⁹/l", "U MBL vždy chybí exprese CD5"], correct: 0 },
-        { q: "Který mechanismus nejčastěji stojí za vznikem získané rezistence na kovalentní BTK inhibitory (např. ibrutinib, acalabrutinib, zanubrutinib) u CLL?", options: ["Mutace v vazebném místě BTK C481S (nebo aktivační mutace PLCG2)", "Delece 13q14", "Mutace JAK2 V617F"], correct: 0 },
-        { q: "Jaký je význam mutačního stavu IGHV u CLL?", options: ["Nemutovaný IGHV (< 2 % odlišnost od germinální sekvence) je spojen s agresivnějším průběhem a kratším přežitím bez progrese po chemoimunoterapii", "Mutovaný IGHV znamená vždy nutnost okamžité alogenní transplantace", "IGHV se hodnotí jen u akutní promyelocytární leukémie"], correct: 0 },
-        { q: "Který lék je nekovalentním (reverzibilním) inhibitorem BTK účinným i u pacientů s mutací BTK C481S?", options: ["Pirtobrutinib", "Imatinib", "Midostaurin"], correct: 0 },
-        { q: "Co je to Richterova transformace u CLL?", options: ["Transformace CLL do agresivního lymfomu (nejčastěji DLBCL, vzácněji do klasického Hodgkinského lymfomu)", "Spontánní úzdrava CLL po virové infekci", "Přechod CLL do polycythemia vera"], correct: 0 },
-        { q: "Který parametr v kritériích SLiM-CRAB pro diagnózu mnohočetného myelomu (bez přítomnosti orgánového poškození CRAB) definuje tzv. „myeloma defining events“?", options: ["≥ 60 % klonálních plazmatických buněk v dřeni, poměr FLC ≥ 100 (s postiženým FLC ≥ 100 mg/l), nebo > 1 fokální léze na MRI (≥ 5 mm)", "Přítomnost paraproteinu IgG > 10 g/l", "Zvýšená sedimentace > 30 mm/hod"], correct: 0 },
-        { q: "Jaký je rozdíl mezi poměrem sFLC (serum free light chain) u mnohočetného myelomu a u těžké renální insuficience bez myelomu?", options: ["U renální insuficience se zpomaluje clearance obou řetězců (stoupá κ i λ), ale „renální“ referenční rozmezí poměru κ/λ se posouvá (cca 0,37–3,1)", "U renální insuficience klesá kappa na nulu", "Poměr κ/λ je při selhání ledvin vždy > 100"], correct: 0 },
-        { q: "Který cytokin/receptorový systém hraje klíčovou roli v patogenezi kostní choroby u mnohočetného myelomu?", options: ["Zvýšená aktivita RANKL a inhibice osteoprotegerinu (OPG) a osteoblastů (přes DKK1)", "Deficit erytropoetinu", "Nadprodukce hepcidinu v osteoklastech"], correct: 0 },
-        { q: "Co je to POEMS syndrom?", options: ["Paraneoplastický syndrom asociovaný s plazmocelulární dyskrazií (Polyneuropatie, Organomegalie, Endokrinopatie, Monoklonální gamapatie, kožní změny – Skin changes) se zvýšeným VEGF", "Vrozená trombocytopenie s absencí radia", "Akutní forma hemolyticko-uremického syndromu"], correct: 0 },
-        { q: "Jaký je nejčastější klinický rozdíl mezi AL amyloidózou a ATTR amyloidózou při podezření na kardiální postižení?", options: ["U AL amyloidózy je vždy prokázána monoklonální gamapatie (volné lehké řetězce / imunofixace), zatímco u ATTR je typicky negativní (a dominantní je nález na DPD/PYP scintigrafii bez AL průkazu)", "ATTR vždy způsobuje těžkou pancytopenii", "AL amyloidóza nikdy nepostihuje ledviny"], correct: 0 },
-        { q: "Který typ mutace v genu CXCR4 u Waldenströmovy makroglobulinémie je spojen s horší a pomalejší odpovědí na ibrutinib?", options: ["Mutace CXCR4 (zejména nonsense mutace WHIM-like)", "Mutace ABL1 T315I", "Mutace BRAF V600E"], correct: 0 },
-        { q: "Jaký je hlavní laboratorní rozdíl mezi aHUS (atypický hemolyticko-uremický syndrom) a TTP?", options: ["U TTP je aktivita ADAMTS13 typicky < 10 %, zatímco u aHUS je normální/mírně snížená (> 10 %) a dominantní je dysregulace alternativní cesty komplementu", "U aHUS nikdy nevznikají schistocyty", "U TTP je vždy normální počet trombocytů"], correct: 0 },
-        { q: "Jaký lék je cílenou terapií pro aHUS i PNH působící inhibicí terminálního komplementového komplexu (štípání C5)?", options: ["Eculizumab (a jeho dlouhodobě působící derivát ravulizumab)", "Pegcetacoplan (pouze pro C1-INH deficit)", "Daratumumab"], correct: 0 },
-        { q: "Co je to pegcetacoplan z hlediska kaskády komplementu u PNH?", options: ["Inhibitor C3 (brání jak intravaskulární, tak i C3-zprostředkované extravaskulární hemolýze)", "Přímý inhibitor trombinu", "Monoklonální protilátka proti CD38"], correct: 0 },
-        { q: "Jaký je hlavní mechanismus tzv. „extravaskulární hemolýzy“ u pacientů s PNH léčených anti-C5 protilátkou (eculizumab)?", options: ["Opsonizace PNH erytrocytů (postrádajících CD55) fragmenty C3b/C3d a jejich následná destrukce makrofágy ve slezině a játrech", "Agrese protilátek proti Rh antigenu", "Mechanické poškození umělou chlopní"], correct: 0 },
-        { q: "Který syndrom je charakterizován triadou: trombocytopenie (často těžká), život ohrožující trombóza (často v netypických lokalizacích jako sinusová trombóza mozku nebo splanchnická žíla) a vysoké hladiny anti-PF4 protilátek po expozici adenovirovým vektorovým vakcínám?", options: ["VITT (vaccine-induced immune thrombotic thrombocytopenia)", "TACO", "Glanzmannova trombastenie"], correct: 0 },
-        { q: "Jaká je základní laboratorní odlišnost mezi VITT a klasickou HIT při testování anti-PF4 protilátek?", options: ["Většina rychlých chemiluminiscenčních/latexových testů na HIT může být u VITT falešně negativní; zlatým standardem je ELISA anti-PF4 a funkční aktivace destiček (HIPA/SRA s PF4)", "U VITT je vždy normální hodnota D-dimerů", "U VITT je nutno vždy podat heparin jako lék volby"], correct: 0 },
-        { q: "Co je to ADAMTS13 z biochemického hlediska?", options: ["Metaloproteáza štěpící ultra-velké multimery von Willebrandova faktoru (vWF)", "Serinová proteáza štěpící fibrinogen", "Vitamin K-dependentní inhibitor koagulace"], correct: 0 },
-        { q: "Jaký lék (nanobody) je schválen jako součást léčby získané (imunitní) TTP (iTTP) k okamžitému zamezení adheze destiček na uvolněné ultra-velké multimery vWF?", options: ["Caplacizumab (váže A1 doménu vWF)", "Eltrombopag", "Fondaparinux"], correct: 0 },
-        { q: "Který test v koagulační laboratoři dokáže rozlišit deficit faktoru VIII od přítomnosti protilátky proti faktoru VIII (Bethesda assay)?", options: ["Titrace inhibitoru podle Bethesdy (Nijmegenská modifikace) – udává množství plazmy schopné neutralizovat 50 % aktivity FVIII v normální plazmě", "Trombinový čas s protaminem", "Reptilázový čas"], correct: 0 },
-        { q: "Který parametr v tromboelastografii (TEG) / rotační tromboelastometrii (ROTEM) primárně odráží iniciaci koagulace (aktivitu koagulačních faktorů)?", options: ["Čas R (TEG) / CT (ROTEM)", "Maximální amplituda MA (TEG) / MCF (ROTEM)", "Lýza po 30 minutách (LY30)"], correct: 0 },
-        { q: "Jaký je rozdíl mezi hyperfibrinolýzou na ROTEM (zvýšené ML) a deficitem fibrinogenu (snížené FIBTEM MCF)?", options: ["Deficit fibrinogenu se projeví nízkým MCF v kanálu FIBTEM (kde jsou destičky inhibovány cytochalazinem D); hyperfibrinolýza se projeví poklesem amplitudy s postupem času (vysoký ML/LI30)", "Oba nálezy se projevují prodlouženým CT při normálním MCF", "FIBTEM hodnotí výhradně funkci proteinu S"], correct: 0 },
-        { q: "Který laboratorní test je nejcitlivější pro detekci přítomnosti nízkých koncentrací přímých inhibitorů faktoru Xa (např. apixaban, rivaroxaban)?", options: ["Kalibrovaný specifický test anti-Xa aktivity pro dané léčivo", "Standardní INR", "Doba krvácení podle Ivyho"], correct: 0 },
-        { q: "Proč je reptilázový čas (RT) užitečný v kombinaci s prodlouženým trombinovým časem (TT)?", options: ["Reptiláza (jed hada) štěpí fibrinogen bez vlivu heparinu a dabigatranu – pokud je TT prodloužený a RT normální, příčinou je heparin nebo přímý inhibitor trombinu", "RT se prodlužuje pouze při deficitu faktoru VII", "RT slouží k měření aktivity antitrombinu"], correct: 0 },
-        { q: "Jaký je rozdíl mezi klasickým a tzv. „type 2N“ (Normandy) subtypem von Willebrandovy choroby?", options: ["U typu 2N je defekt ve vazebném místě vWF pro faktor VIII, což vede k fenotypu napodobujícímu lehkou/středně těžkou hemofilii A s autozomálně recesivní dědičností", "Typ 2N je způsoben chyběním A1 domény", "Typ 2N má vždy normální hladinu FVIII"], correct: 0 },
-        { q: "Který subtyp vWD vykazuje paradoxně zvýšenou afinitu vWF k receptoru GPIb destiček, což vede k spontánní vazbě a trombocytopenii?", options: ["vWD typu 2B (vyžaduje odlišení od platelet-type / pseudo-vWD)", "vWD typu 1", "vWD typu 3"], correct: 0 },
-        { q: "Jak se v laboratoři nejčastěji odliší vWD typu 2B od „platelet-type“ vWD?", options: ["Pomocí testu RIPA (ristocetin-induced platelet aggregation) s nízkou dávkou ristocetinu a míchacími studiemi (nebo molekulární genetikou VWF vs. GP1BA)", "Stanovením hladiny fibrinogenu", "Vyšetřením MCV"], correct: 0 },
-        { q: "Co je to „acquired von Willebrand syndrome“ (AvWS) a u kterých stavů se typicky vyskytuje?", options: ["Získaný deficit vWF (často proteolýza nebo absorpce na nádorové buňky/protilátky); typicky u MGUS/myelomu, těžké aortální stenózy (Heydeův syndrom) či MPN s extrémní trombocytózou", "Vrozená absence vWF na chromozomu 12", "Nežádoucí účinek suplementace vitaminu B12"], correct: 0 },
-        { q: "Který je hlavní mechanismus patologické krvácivosti u uremie?", options: ["Získaná dysfunkce trombocytů (porucha adheze/agregace vlivem uremických toxinů, sníženého NO/P-selektinu, anémie a nízkého vWF-destičkové interakce)", "Izolovaný deficit faktoru X", "Zvýšená hladina antitrombinu"], correct: 0 },
-        { q: "Jaký je princip působení desmopresinu (DDAVP) u lehké hemofilie A a vWD typu 1?", options: ["Vyplavuje vWF a FVIII z endotelem skladovaných Weibel-Paladeho tělísek (agonista V2 receptorů)", "Stimuluje megakaryopoézu v kostní dřeni během 2 týdnů", "Blokuje aktivaci plazminogenu"], correct: 0 },
-        { q: "Proč je podání DDAVP kontraindikováno/nevhodné u vWD typu 2B?", options: ["Uvolněný hyperfunkční vWF může zesílit spontánní agregaci destiček a způsobit hlubokou trombocytopenii", "Způsobuje fatální hyperkalémii", "Nemá žádný vliv na V2 receptory"], correct: 0 },
-        { q: "Která vrozená porucha koagulace má za následek normální PT, aPTT i TT, ale závažné opožděné krvácení a špatné hojení ran (včetně krvácení z pupečníku)?", options: ["Deficit faktoru XIII (porucha zesíťování fibrinu)", "Deficit faktoru XII", "Deficit faktoru XI"], correct: 0 },
-        { q: "Který test se používá ke screeningu deficitu faktoru XIII?", options: ["Kvantitativní stanovení aktivity FXIII (historicky test rozpustnosti fibrinového koagula v 5M močovině)", "Quickův test (INR)", "aPTT s kyselinou ellagovou"], correct: 0 },
-        { q: "Co je to „triple-positive“ antifosfolipidový syndrom (APS) z hlediska rizika trombózy a terapie?", options: ["Současná pozitivita LA, aCL a anti-β2GPI; představuje nejvyšší trombotické riziko (DOAC jsou u něj obecně nedoporučovány oproti VKA)", "Pozitivita tří různých typů IgE protilátek", "Syndrom s nulovým rizikem rekurence"], correct: 0 },
-        { q: "Který typ vyšetření je zásadní pro správnou diagnostiku lupus antikoagulancia (LA) podle doporučení ISTH?", options: ["Použití dvou odlišných fosfolipid-dependentních testů (např. dRVVT a LA-citlivé aPTT), průkaz prodloužení, neúplná korekce po smíchání a zkrácení po přidání nadbytku fosfolipidů", "Jediný pozitivní aPTT test u pacienta na heparinu", "Negativní ELISA na anti-β2GPI"], correct: 0 },
-        { q: "Jaký je hlavní laboratorní marker aktivace fibrinolýzy u hyperfibrinolytického stavu spojeného s akutní promyelocytární leukémií (APL)?", options: ["Výrazné snížení fibrinogenu, α2-antiplazminu a masivní elevace D-dimerů/FDP (často nad rámec běžné DIC díky expresi annexinu A2 na promyelocytech)", "Izolovaný pokles haptoglobinu", "Zvýšení počtu bazofilů"], correct: 0 },
-        { q: "Který je základní princip výpočtu „corrective index“ / „index of circulating anticoagulant“ (Rosnerův index) u míchacího testu aPTT?", options: ["Hodnotí, zda směs 1:1 plazmy pacienta a normální plazmy vykazuje korekci (deficit faktoru) nebo perzistentní prodloužení (inhibitor)", "Měří obsah železa v séru", "Počítá počet schistocytů v zorném poli"], correct: 0 },
-        { q: "Který z následujících nálezů charakterizuje hemofagocytární lymfohistiocytózu (HLH)?", options: ["Horečka, splenomegalie, cytopenie (≥ 2 řady), hypertriglyceridémie a/nebo hypofibrinogenémie, hemofagocytóza, extrémně zvýšený feritin a sCD25 (sIL-2R)", "Pouze izolovaná trombocytóza > 1000", "Negativní CRP a normální feritin"], correct: 0 },
-        { q: "Která mutace je nejčastější u primární (familiární) HLH typu 2?", options: ["Mutace genu PRF1 (perforin)", "Mutace genu JAK2", "Mutace genu HFE"], correct: 0 },
-        { q: "Jaký je klíčový rozdíl mezi HScore (pro reaktivní/sekundární HLH u dospělých) a kritérii HLH-2004?", options: ["HScore je validovaný bodovací systém speciálně pro odhad pravděpodobnosti sekundární HLH u dospělých s využitím imunosuprese, hepatosplenomegalie, teploty, cytopenií, feritinu, triglyceridů, fibrinogenu, AST a hemofagocytózy", "HScore vyžaduje pouze znalost krevního tlaku", "HLH-2004 se používá výhradně k diagnostice hemofilie"], correct: 0 },
-        { q: "Který genetický syndrom je spojen s defektem opravy DNA (FA/BRCA dráha), vrozenými anomáliemi a vysokým rizikem aplastické anémie a AML/MDS v mladém věku?", options: ["Fanconiho anémie", "Diamond-Blackfanova anémie", "Kostmannův syndrom"], correct: 0 },
-        { q: "Jaký je zlatý standard laboratorního screeningu Fanconiho anémie?", options: ["Test zvýšené chromozomální lomivosti (chromosomal breakage test) lymfocytů po expozici DIE (diepoxybutan) nebo MMC (mitomycin C)", "Přímý Coombsův test", "Stanovení aktivity G6PD"], correct: 0 },
-        { q: "Co je to dyskeratosis congenita z hlediska patogeneze kostnědřeňového selhání?", options: ["Telomeropatie (mutace např. DKC1, TERC, TERT) vedoucí k předčasnému zkracování telomer a vyčerpání kmenových buněk", "Deficit α-globinu", "Porucha adheze neutrofilů"], correct: 0 },
-        { q: "Jaký je nejčastější genetický podklad Shwachman-Diamondova syndromu (SDS)?", options: ["Mutace v genu SBDS (porucha biogeneze ribozomů) vedoucí k exokrinní pankreatické insuficienci, neutropenii a predispozici k MDS/AML", "Translatovaná fúze BCR::ABL1", "Deficit faktoru VIII"], correct: 0 },
-        { q: "Která vrozená anémie se projevuje čistou erytroblastopenií (pure red cell aplasia), zvýšenou aktivitou erytrocytární adenosindeaminázy (eADA) a mutacemi ribozomálních proteinů (např. RPS19)?", options: ["Diamond-Blackfanova anémie (DBA)", "Srpkovitá anémie", "Vrozená sférocytóza"], correct: 0 },
-        { q: "Jaký je hlavní rozdíl mezi paroxysmálním selháním dřeně při infekci parvovirem B19 u zdravých vs. u pacientů s chronickou hemolytickou anémií (např. sférocytózou)?", options: ["U chronické hemolýzy je přežívání erytrocytů výrazně zkrácené, takže dočasná zástava erytropoézy virem způsobí život ohrožující aplastickou krizi s retikulocytopenií", "U zdravých lidí vyvolává parvovirus vždy akutní leukémii", "U sférocytózy vede parvovirus k vzestupu hemoglobinu"], correct: 0 },
-        { q: "Který protein erytrocytární membrány je nejčastěji mutován u autozomálně dominantní hereditární sférocytózy v Evropě?", options: ["Ankyrin (ANK1) – a dále β-spektrin, band 3, protein 4.2", "Glykoforin A", "CD55"], correct: 0 },
-        { q: "Jaký je princip testu EMA (eosin-5-maleimide binding assay) u hereditární sférocytózy?", options: ["Průtoková cytometrie měří fluorescenci barviva vázajícího se zejména na band 3 a Rh-asociované proteiny; snížená fluorescence potvrzuje membránový defekt", "Měří rychlost sedimentace v kapiláře", "Stanovuje hladinu volného železa"], correct: 0 },
-        { q: "Která vzácná porucha membrány erytrocytů způsobuje nadměrnou hydrataci nebo dehydrataci buňky (xerocytóza) a je kontraindikací splenektomie pro vysoké riziko tromboembolismu?", options: ["Hereditární xerocytóza (dehydratovaná stomatocytóza – nejčastěji mutace PIEZO1)", "Hereditární sférocytóza", "Talasemie minor"], correct: 0 },
-        { q: "Jaký je význam termínu „stress erythropoiesis“ v patofyziologii talasemií?", options: ["Neefektivní erytropoéza se sekrecí erythroferronu (ERFE), který suprimuje hepcidin a způsobuje masivní přetížení železem i bez transfuzí", "Úplná inhibice absorpce železa v duodenu", "Zvýšená produkce faktoru VIII"], correct: 0 },
-        { q: "Který chelátor železa se podává perorálně jednou denně a má jako potenciální nežádoucí účinek nefrotoxicitu a GIT obtíže?", options: ["Deferasirox (DFX)", "Deferoxamin (DFO – podává se subkutánně/i.v.)", "Kyselina askorbová"], correct: 0 },
-        { q: "Jaký je hlavní rozdíl mezi „hyperacute“ a „delayed“ hemolytickou transfuzní reakcí (DHTR) z hlediska protilátek a načasování?", options: ["DHTR se typicky projevuje po 3–14 dnech vlivem anamnestické IgG odpovědi (často proti Kidd, Duffy, Kell) s poklesem Hb a pozitivním PAT", "DHTR je způsobena vždy AB0 inkompatibilitou s anafylaxí do 2 minut", "DHTR nikdy nezpůsobuje vzestup bilirubinu"], correct: 0 },
-        { q: "Co je to „passenger lymphocyte syndrome“ po transplantaci solidních orgánů nebo HSCT?", options: ["Aloimunitní hemolýza způsobená dárcovskými B-lymfocyty přenesenými se štěpem, které produkují protilátky proti AB0/Rh antigenům erytrocytů příjemce", "Chronická neutrofilní leukémie", "Reakce na PVC z transfuzního setu"], correct: 0 },
-        { q: "Jaká je definice „refractoriness to platelet transfusion“ (refrakternost na transfuzi trombocytů) na základě CCI (corrected count increment)?", options: ["CCI < 5 000–7 500 po 1 hodině (dvě po sobě jdoucí AB0 kompatibilní čerstvé transfuze) – příčiny mohou být neimunitní (sepse, DIC, splenomegalie) nebo imunitní (anti-HLA, vzácněji anti-HPA protilátky)", "Jakýkoli vzestup destiček pod 500 × 10⁹/l", "Vzestup teploty o 0,2 °C"], correct: 0 },
-        { q: "Který je hlavní mechanismus tzv. „post-transfusion purpura“ (PTP)?", options: ["Těžká trombocytopenie po transfuzi krevního přípravku (obsahujícího destičky/fragmenty) způsobená aloimunizací proti destičkovému antigenu (nejčastěji HPA-1a), přičemž dochází i k destrukci vlastních HPA-1a negativních destiček příjemce", "Přetížení oběhu objemem", "Deficit vitaminu K"], correct: 0 },
-        { q: "Jaký je lék první volby pro post-transfusion purpura (PTP)?", options: ["Vysokodávkovaný intravenózní imunoglobulin (IVIG) (transfuze destiček bývají neúčinné)", "Protamin-sulfát", "Warfarin"], correct: 0 },
-        { q: "Který gen je cílem pro určení fenotypu/genotypu „weak D“ typu 1, 2 a 3 v imunohematologii?", options: ["Gen RHD – u typů 1, 2, 3 lze pacienty obvykle bezpečně považovat za RhD pozitivní (nevyžadují RhD negativní krev ani anti-D profylaxi v těhotenství)", "Gen ABO", "Gen KEL"], correct: 0 },
-        { q: "Co je to „Bombay fenotyp“ (Oh) v systému AB0?", options: ["Vrozená absence transferázy pro H-antigen (mutace FUT1/FUT2); pacienti postrádají antigen H, A i B a tvoří silné anti-H, anti-A i anti-B protilátky – mohou dostat pouze krev od jiného dárce Bombay fenotypu", "Zvláštní forma Rh negativity", "Získaná změna krevní skupiny při AML"], correct: 0 },
-        { q: "Která aloprotilátka je typicky spojena s těžkou pozdní hemolytickou transfuzní reakcí pro svou tendenci rychle klesat pod detekční mez v séru?", options: ["Protilátky systému Kidd (anti-Jkᵃ, anti-Jkᵇ)", "Anti-I", "Anti-Leᵃ"], correct: 0 },
-        { q: "Jaký je význam termínu „donor-specific anti-HLA antibodies“ (DSA) u haploidentické alogenní transplantace krvetvorných buněk?", options: ["Jejich přítomnost výrazně zvyšuje riziko selhání přihojení (primary graft failure) a vyžaduje desenzitizaci nebo výběr jiného dárce", "Zlepšují celkové přežití o 50 %", "Mají vliv pouze na hladinu hemoglobinu"], correct: 0 },
-        { q: "Který cytokin/receptorový blokátor se používá jako profylaxe nebo léčba steroid-refrakterní akutní GVHD?", options: ["Ruxolitinib (inhibitor JAK1/JAK2)", "Eculizumab", "Deferasirox"], correct: 0 },
-        { q: "Jaká je hlavní role cyklofosfamidu podávaného v časné fázi po transplantaci (PTCy) v moderních režimech HSCT?", options: ["Selektivní eliminace aloreaktivních proliferujících T-lymfocytů dárce (i příjemce) při zachování regulačních T-buněk (Treg) a kmenových buněk (rezistentních díky vysoké aktivitě ALDH)", "Přímá stimulace erytropoézy", "Náhrada imunosuprese u autologní transplantace"], correct: 0 },
-        { q: "Co je to „defibrotid“ a pro jakou závažnou komplikaci po HSCT je schválen?", options: ["Oligonukleotidová látka s endotel-protektivním a profibrinolytickým účinkem schválená pro léčbu těžkého sinusoidálního obstrukčního syndromu (SOS/VOD) jater", "Monoklonální protilátka proti CD30", "Perorální chelátor železa"], correct: 0 },
-        { q: "Který virový patogen je nejčastější příčinou reaktivace po alogenní HSCT s rizikem pneumonitidy, kolitidy či retinitidy (vyžadující preemptivní monitoraci PCR)?", options: ["Cytomegalovirus (CMV) – moderní profylaxí u rizikových pacientů je letermovir", "Hepatitis A", "Rinovirus"], correct: 0 },
-        { q: "Jaký je hlavní účinek letermoviru u alogenní transplantace?", options: ["Inhibice terminázového komplexu CMV bez myelotoxicity typické pro ganciklovir", "Přímá blokáda CD20", "Zvýšení počtu trombocytů"], correct: 0 },
-        { q: "Který je typický nález na MRD (minimální reziduální choroba) metodou multiparametrové průtokové cytometrie u B-ALL?", options: ["Detekce leukemických populací odlišujících se od normálních hematogonů (aberrantní koexprese/asynchronní exprese např. CD19, CD10, CD34, CD20, CD38, CD45)", "Pouhé spočítání celkového počtu lymfocytů", "Negativní CD19 za všech okolností"], correct: 0 },
-        { q: "Jaký je princip „next-generation sequencing“ (NGS) MRD u B-ALL nebo AML?", options: ["Hluboké sekvenování klonálních přestaveb Ig/TCR (u ALL) nebo specifických mutací (u AML) s citlivostí až 10⁻⁵ až 10⁻⁶", "Elektroforéza v agarózovém gelu", "Nepřímá imunofluorescence"], correct: 0 },
-        { q: "Který lék je bispecifickou protilátkou anti-CD19/CD3 používanou u B-ALL (např. při perzistující MRD nebo relapsu)?", options: ["Blinatumomab", "Inotuzumab ozogamicin (konjugát protilátky anti-CD22 s calicheamicinem)", "Brentuximab vedotin"], correct: 0 },
-        { q: "Jaký je hlavní specifický nežádoucí účinek inotuzumab ozogamicinu (anti-CD22 konjugát) u B-ALL, zvláště před následnou alogenní transplantací?", options: ["Významně zvýšené riziko sinusoidálního obstrukčního syndromu / veno-okluzivní choroby jater (SOS/VOD)", "Těžká neuropatie z deficitu B12", "Hypofibrinogenémie z rozpadu vWF"], correct: 0 },
-        { q: "Co je to „Ph-like“ (BCR::ABL1-like) B-ALL?", options: ["Vysoce rizikový subtyp B-ALL s genovým expresním profilem podobným Ph+ ALL, ale bez t(9;22); často obsahuje kinázové fúze (např. CRLF2, ABL-class, JAK2/EPOR) potenciálně citlivé na TKI/ruxolitinib", "Benigní lymfocytóza u dětí", "Forma akutní myeloidní leukémie"], correct: 0 },
-        { q: "Jaký je význam vyšetření aktivity enzymu TPMT a NUDT15 před zahájením léčby 6-merkaptopurinem (6-MP) u ALL?", options: ["Detekce jedinců s pomalým metabolismem thiopurinů, u kterých hrozí závažná, život ohrožující myelotoxicita při standardních dávkách", "Určení krevní skupiny AB0", "Předpověď odpovědi na kortikoidy"], correct: 0 },
-        { q: "Co je to „clonal hematopoiesis of indeterminate potential“ (CHIP)?", options: ["Přítomnost somatické mutace spojené s hematologickou malignitou (např. DNMT3A, TET2, ASXL1) s VAF ≥ 2 % u jedince bez diagnostikované hematologické malignity a bez nevysvětlených cytopenií", "Diagnostikovaný MDS s nadbytkem blastů", "Fyziologická reakce na akutní zánět"], correct: 0 },
-        { q: "Jaké je hlavní nehematologické riziko spojené s přítomností CHIP (zejména u mutací DNMT3A, TET2, ASXL1, JAK2)?", options: ["Významně zvýšené riziko kardiovaskulárních onemocnění (ateroskleróza, infarkt myokardu, CMP) prostřednictvím prozánětlivé signalizace makrofágů (např. IL-1β)", "Vrozená hluchota", "Těžká hypotyreóza"], correct: 0 },
-        { q: "Který marker odlišuje „clonal cytopenia of undetermined significance“ (CCUS) od CHIP?", options: ["Přítomnost perzistujících nevysvětlených cytopenií při nesplnění morfologických/genetických kritérií pro MDS", "Chybění jakýchkoli somatických mutací", "VAF < 0,1 %"], correct: 0 },
-        { q: "Jaký je hlavní rozdíl mezi „primary plasma cell leukemia“ (pPCL) a mnohočetným myelomem v aktualizovaných diagnostických kritériích IMWG?", options: ["Hranice cirkulujících klonálních plazmatických buněk v periferním nátěru byla snížena na ≥ 5 % (dříve ≥ 20 %)", "pPCL nemá nikdy přítomnou M-komponentu", "pPCL vykazuje lepší prognózu než standardní myelom"], correct: 0 },
-        { q: "Který lék ze skupiny tzv. „XPO1 inhibitorů“ (blokátor jaderného exportu) je schválen pro léčbu relabujícího/refrakterního mnohočetného myelomu?", options: ["Selinexor", "Ixazomib", "Venetoclax"], correct: 0 },
-        { q: "Která cytogenetická aberace u mnohočetného myelomu je spojena s výjimečně vysokou citlivostí na inhibitor BCL-2 venetoclax?", options: ["t(11;14)(q13;q32) (CCND1::IGH)", "del(17p)", "t(4;14)"], correct: 0 },
-        { q: "Jaký je význam termínu „oligosekretorní“ vs. „nesekretorní“ myelom pro monitoraci léčby?", options: ["U oligosekretorního je nízký paraprotein (< 10 g/l v séru a < 200 mg/24 h v moči), ale často lze sledovat sFLC; u skutečně nesekretorního je nutné sledování pomocí kostní dřeně a zobrazovacích metod (PET/CT, MRI)", "Oba typy lze sledovat jen pomocí rychlosti sedimentace", "U nesekretorního myelomu je vždy normální kostní dřeň"], correct: 0 },
-        { q: "Která vzácná myeloidní malignita je charakterizována proliferací blastických plazmacytoidních dendritických buněk (typicky CD4+, CD56+, CD123+, TCL1+, CD303+), kožními lézemi a vysokou citlivostí na tagraxofusp?", options: ["BPDCN (blastic plasmacytoid dendritic cell neoplasm)", "Hairy cell leukemia", "Burkittův lymfom"], correct: 0 },
-        { q: "Jaký je mechanismus účinku tagraxofuspu u BPDCN?", options: ["Fúzní protein lidského IL-3 navázaného na zkrácený difterický toxin; váže se na receptor CD123 (IL-3Rα) a indukuje apoptózu nádorových buněk", "Inhibice BTK", "Blokáda proteazomu"], correct: 0 },
-        { q: "Který lék je schválen pro léčbu refrakterní/relabující vlasatobuněčné leukémie (HCL) jako imunotoxin cílený na CD22?", options: ["Moxetumomab pasudotox (a cíleně také BRAF inhibitory vemurafenib/dabrafenib ± MEK inhibitor)", "Ibrutinib", "Ruxolitinib"], correct: 0 },
-        { q: "Jaký je hlavní rozdíl mezi „classic“ a „variant“ hairy cell leukemia (HCL-v) v imunofenotypu a molekulárním profilu?", options: ["HCL-v typicky postrádá CD25, CD123, annexin A1 i mutaci BRAF V600E a hůře odpovídá na monoterapii kladribinem", "HCL-v má vždy mutaci JAK2 V617F", "HCL-v je způsobena virem EBV u dětí"], correct: 0 },
-        { q: "Co je to „T-LGL“ (T-cell large granular lymphocytic leukemia) z hlediska typické asociace s autoimunitou a mutacemi?", options: ["Často asociována s revmatoidní artritidou (podobnost s Feltyho syndromem), neutropenií, čistou erytroblastopenií a somatickými mutacemi STAT3 (případně STAT5B)", "Vždy se prezentuje hyperleukocytózou > 300 × 10⁹/l", "Typicky má translokaci t(8;14)"], correct: 0 },
-        { q: "Který faktor je v současnosti považován za hlavní pro odhad celkové kvality a přesnosti molekulárně genetických vyšetření (např. BCR::ABL1 IS) u CML v rámci laboratoří po celém světě?", options: ["Vyjádření na mezinárodní škále (% IS) pomocí kalibrovaných referenčních standardů a pravidelného externího hodnocení kvality (EHK)", "Pouhé uvedení absolutního počtu cyklů PCR bez referenčního genu", "Měření počtu retikulocytů na automatickém analyzátoru"], correct: 0 }
+    const allQuestions = [
+        { q: "Jaký je přibližný podíl krevních elementů (hematokrit) u zdravého dospělého muže?", options: ["20–30 %", "40–50 %", "65–75 %"], correct: 1 },
+        { q: "Kde probíhá hlavní krvetvorba u dospělého člověka?", options: ["Ve slezině", "V červené kostní dřeni", "V thymu"], correct: 1 },
+        { q: "Jak se nazývá multipotentní buňka, ze které vznikají všechny krevní řady?", options: ["Hematopoetická kmenová buňka", "Retikulocyt", "Megakaryocyt"], correct: 0 },
+        { q: "Který hormon primárně stimuluje erytropoézu?", options: ["Trombopoetin", "Erytropoetin", "Hepcidin"], correct: 1 },
+        { q: "Kolik procent objemu krve tvoří krevní plazma?", options: ["Asi 55 %", "Asi 25 %", "Asi 80 %"], correct: 0 },
+        { q: "Jaký je hlavní rozdíl mezi plazmou a sérem?", options: ["Sérum neobsahuje elektrolyty", "Sérum neobsahuje fibrinogen a další koagulační faktory", "Plazma neobsahuje albumin"], correct: 1 },
+        { q: "Kde se u zdravého dospělého člověka tvoří většina erytropoetinu?", options: ["V játrech", "V ledvinách", "V kostní dřeni"], correct: 1 },
+        { q: "Jaký protein reguluje systémový metabolismus železa blokací ferroportinu?", options: ["Transferin", "Hepcidin", "Haptoglobin"], correct: 1 },
+        { q: "Jaká je zásobní forma železa v buňkách?", options: ["Feritin", "Transferin", "Myoglobin"], correct: 0 },
+        { q: "Který transportní protein přenáší železo v krevní plazmě?", options: ["Ceruloplazmin", "Transferin", "Albumin"], correct: 1 },
+        { q: "Jaká je přibližná životnost erytrocytu v krevním oběhu?", options: ["30–40 dní", "100–120 dní", "200–240 dní"], correct: 1 },
+        { q: "Má zralý lidský erytrocyt buněčné jádro?", options: ["Ano", "Ne", "Pouze u žen"], correct: 1 },
+        { q: "Jak se nazývá mladý bezjaderný erytrocyt obsahující zbytky RNA?", options: ["Megaloblast", "Retikulocyt", "Drepanocyt"], correct: 1 },
+        { q: "Kolik podjednotek má molekula hemoglobinu A (HbA)?", options: ["2", "4", "6"], correct: 1 },
+        { q: "Jaké řetězce tvoří hemoglobin A (HbA)?", options: ["α2β2", "α2γ2", "α2δ2"], correct: 0 },
+        { q: "Který hemoglobin převládá u plodu?", options: ["HbA2", "HbF", "HbS"], correct: 1 },
+        { q: "Jaký parametr vyjadřuje anizocytózu (šířku distribuce objemu erytrocytů)?", options: ["MCV", "RDW", "MCH"], correct: 1 },
+        { q: "Co znamená zkratka MCV?", options: ["Střední objem erytrocytu", "Střední koncentrace hemoglobinu", "Počet retikulocytů"], correct: 0 },
+        { q: "Kde probíhá fyziologická destrukce starých erytrocytů?", options: ["V plicích", "V monocyto-makrofágovém systému (zejména slezina)", "V ledvinových tubulech"], correct: 1 },
+        { q: "Na jaký produkt se rozkládá hemová část hemoglobinu po uvolnění železa?", options: ["Bilirubin", "Ureu", "Kreatinin"], correct: 0 },
+        { q: "Jaká je nejčastější příčina anémie celosvětově?", options: ["Nedostatek vitaminu B12", "Sideropenie (nedostatek železa)", "Srpkovitá anémie"], correct: 1 },
+        { q: "Jaký typ anémie je typický pro nedostatek železa?", options: ["Makrocytární hyperchromní", "Mikrocytární hypochromní", "Normocytární normochromní"], correct: 1 },
+        { q: "Který vitamin je nezbytný pro syntézu DNA a jeho deficit vede k megaloblastové anémii?", options: ["Vitamin K", "Vitamin B12 (kobalamin)", "Vitamin D"], correct: 1 },
+        { q: "Co je perniciózní anémie?", options: ["Autoimunitní gastritida vedoucí k deficitu vnitřního faktoru a B12", "Vrozená porucha syntézy hemu", "Akutní posthemoragická anémie"], correct: 0 },
+        { q: "Který laboratorní nález je typický pro intravaskulární hemolýzu?", options: ["Vysoký haptoglobin", "Nízký/nedetekovatelný haptoglobin", "Nízké LDH"], correct: 1 },
+        { q: "Jaká mutace způsobuje srpkovitou anémii (HbS)?", options: ["Substituce v β-globinovém řetězci", "Delece α-globinového genu", "Trizomie 21. chromozomu"], correct: 0 },
+        { q: "Co je talasémie?", options: ["Porucha srážení krve", "Kvantitativní porucha syntézy globinových řetězců", "Autoimunitní trombocytopenie"], correct: 1 },
+        { q: "Který test prokazuje imunitně zprostředkovanou vazbu protilátek na erytrocyty?", options: ["Coombsův (antiglobulinový) test", "Quickův test", "Schillingův test"], correct: 0 },
+        { q: "Jaká anémie je charakteristická nízkým sérovým železem, nízkým transferinem a normálním/vyšším feritinem?", options: ["Anémie chronických chorob", "Sideropenická anémie", "Aplastická anémie"], correct: 0 },
+        { q: "Co je pancytopenie?", options: ["Nadbytek všech krevních řad", "Snížení erytrocytů, leukocytů i trombocytů", "Zvýšení pouze eozinofilů"], correct: 1 },
+        { q: "Který leukocyt je nejpočetnější u zdravého dospělého člověka?", options: ["Lymfocyt", "Neutrofilní segment", "Monocyt"], correct: 1 },
+        { q: "Jak se nazývá výrazný pokles neutrofilů pod kritickou hranici (typicky < 0,5 × 10⁹/l)?", options: ["Leukocytóza", "Agranulocytóza / těžká neutropenie", "Trombocytóza"], correct: 1 },
+        { q: "Které buňky se podílejí především na obraně proti parazitům a alergickým reakcím?", options: ["Eozinofily", "Erytrocyty", "Retikulocyty"], correct: 0 },
+        { q: "Co obsahují granula bazofilů a žírných buněk?", options: ["Hemoglobin", "Histamin a heparin", "Myelin"], correct: 1 },
+        { q: "Na co se v tkáních diferencují monocyty?", options: ["Na plazmatické buňky", "Na makrofágy", "Na megakaryocyty"], correct: 1 },
+        { q: "Které lymfocyty se po aktivaci mění na plazmatické buňky produkující protilátky?", options: ["T-lymfocyty", "B-lymfocyty", "NK buňky"], correct: 1 },
+        { q: "Co znamená „posun doleva“ v krevním obraze?", options: ["Zvýšený podíl nezralých forem neutrofilů (např. tyčí)", "Pokles všech lymfocytů", "Posun krevní skupiny na Rh-"], correct: 0 },
+        { q: "Který znak je typický pro infekční mononukleózu?", options: ["Atypické (reaktivní) lymfocyty", "Schistocyty", "Howell-Jollyho tělíska"], correct: 0 },
+        { q: "Jak se nazývá nádorové onemocnění charakterizované nekontrolovanou proliferací nezralých krevních buněk?", options: ["Leukémie", "Hemofilie", "Polyglobulie"], correct: 0 },
+        { q: "Co jsou Auerovy tyče?", options: ["Inkluze typické pro myeloidní blasty (zejména AML)", "Srážecí vlákna fibrinu", "Fragmenty trombocytů"], correct: 0 },
+        { q: "Z jakých buněk se odštěpují krevní destičky (trombocyty)?", options: ["Z erytroblastů", "Z megakaryocytů", "Z monoblastů"], correct: 1 },
+        { q: "Jaká je přibližná životnost trombocytu?", options: ["24 hodin", "7–10 dní", "60 dní"], correct: 1 },
+        { q: "Který faktor stabilizuje destičkovou zátku a chrání faktor VIII?", options: ["von Willebrandův faktor (vWF)", "Fibrinogen", "Antitrombin III"], correct: 0 },
+        { q: "Které koagulační faktory jsou závislé na vitaminu K?", options: ["I, V, VIII, XIII", "II, VII, IX, X", "III, IV, VI, XII"], correct: 1 },
+        { q: "Co primárně sleduje test PT / INR (Quickův test)?", options: ["Zevní (a společnou) koagulační cestu", "Pouze funkci trombocytů", "Fibrinolýzu"], correct: 0 },
+        { q: "Co primárně sleduje aPTT?", options: ["Vnitřní (a společnou) koagulační cestu", "Pouze hladinu fibrinogenu", "Krevní skupinu AB0"], correct: 0 },
+        { q: "Který faktor chybí nebo je deficitní u hemofilie A?", options: ["Faktor VIII", "Faktor IX", "Faktor XI"], correct: 0 },
+        { q: "Jak se nazývá enzym, který štěpí fibrin (fibrinolýza)?", options: ["Trombin", "Plazmin", "Kalikrein"], correct: 1 },
+        { q: "Jaké protilátky má člověk s krevní skupinou A v plazmě?", options: ["Anti-A", "Anti-B", "Žádné"], correct: 1 },
+        { q: "Co je nejčastější příčinou vrozené trombofilie v evropské populaci?", options: ["Leidenská mutace faktoru V", "Deficit faktoru XIII", "Afibrinogenémie"], correct: 0 },
+        { q: "Který koagulační faktor chybí nebo je snížený u hemofilie B?", options: ["Faktor VII", "Faktor IX", "Faktor X"], correct: 1 },
+        { q: "Jak se nazývá vrozená porucha, u níž je snížená hladina nebo funkce faktoru XI?", options: ["Hemofilie C", "Glanzmannova trombastenie", "Bernard-Soulierův syndrom"], correct: 0 },
+        { q: "Který lék je přímým antagonistou vitaminu K?", options: ["Warfarin", "Dabigatran", "Klopidogrel"], correct: 0 },
+        { q: "Jaký je hlavní mechanismus účinku nefrakcionovaného heparinu (UFH)?", options: ["Aktivace antitrombinu III (zejména proti IIa a Xa)", "Blokáda receptoru P2Y12", "Inhibice cyklooxygenázy-1"], correct: 0 },
+        { q: "Které antikoagulancium je přímým inhibitorem trombinu (faktoru IIa)?", options: ["Apixaban", "Dabigatran", "Rivaroxaban"], correct: 1 },
+        { q: "Které léky patří mezi přímé inhibitory faktoru Xa?", options: ["Apixaban a rivaroxaban", "Prasugrel a tikagrelor", "Altepláza a tenektepláza"], correct: 0 },
+        { q: "Kterým antidotem se cíleně ruší účinek dabigatranu?", options: ["Idarucizumabem", "Protaminsulfátem", "Vitaminem K"], correct: 0 },
+        { q: "Jaké je hlavní antidotum pro předávkování heparinem?", options: ["Protaminsulfát", "Kyselina tranexamová", "Desmopresin"], correct: 0 },
+        { q: "Který lék je antifibrinolytikum (inhibitor aktivace plazminogenu)?", options: ["Kyselina tranexamová", "Fondaparinux", "Enoxaparin"], correct: 0 },
+        { q: "Jaký je mechanismus účinku kyseliny acetylsalicylové (ASA) v nízké dávce?", options: ["Nevratná inhibice COX-1 v trombocytech", "Přímá inhibice faktoru Xa", "Stimulace tvorby plazminu"], correct: 0 },
+        { q: "Které léky blokují destičkový receptor P2Y12?", options: ["Klopidogrel a tikagrelor", "Warfarin a acenokumarol", "Abciximab a eptifibatid"], correct: 0 },
+        { q: "Co je HIT (heparinem indukovaná trombocytopenie)?", options: ["Imunitně zprostředkovaný pokles trombocytů s paradoxním rizikem trombózy", "Vrozený nedostatek trombopoetinu", "Fyziologický pokles trombocytů po transfuzi"], correct: 0 },
+        { q: "Který laboratorní parametr se používá k monitorování léčby warfarinem?", options: ["INR (PT)", "D-dimery", "Retikulocyty"], correct: 0 },
+        { q: "Co jsou D-dimery?", options: ["Produkty štěpení síťovaného fibrinu plazminem", "Prekurzory hemoglobinu", "Protilátky proti erytrocytům"], correct: 0 },
+        { q: "Který stav je typickým spouštěčem akutní DIC (diseminované intravaskulární koagulace)?", options: ["Sepse, polytrauma nebo porodnické komplikace", "Deficit železa v potravě", "Krevní skupina 0 negativní"], correct: 0 },
+        { q: "Jaký laboratorní obraz je typický pro rozvinutou DIC?", options: ["Prodloužené PT i aPTT, nízký fibrinogen, nízké trombocyty, vysoké D-dimery", "Zkrácené PT, extrémně vysoký fibrinogen, vysoké trombocyty", "Izolované zvýšení MCV"], correct: 0 },
+        { q: "Která mutace kromě Leidenské mutace faktoru V patří mezi hlavní vrozené trombofilie?", options: ["Mutace protrombinu G20210A", "Mutace genu pro β-globin", "Mutace BCR-ABL1"], correct: 0 },
+        { q: "Který přirozený antikoagulační systém vyžaduje kofaktor protein S?", options: ["Aktivovaný protein C", "Hepcidin", "Haptoglobin"], correct: 0 },
+        { q: "Co je antifosfolipidový syndrom (APS)?", options: ["Získaná trombofilie spojená s antifosfolipidovými protilátkami", "Vrozená aplazie thymu", "Porucha syntézy myoglobinu"], correct: 0 },
+        { q: "Jak se nazývá vrozená porucha receptoru GPIIb/IIIa na trombocytech?", options: ["Glanzmannova trombastenie", "Bernard-Soulierův syndrom", "Paroxysmální noční hemoglobinurie"], correct: 0 },
+        { q: "Který antigen určuje krevní skupinu A?", options: ["N-acetylgalaktosamin na konci oligosacharidového řetězce", "D-galaktóza bez modifikace", "Faktor VIII"], correct: 0 },
+        { q: "Který antigen určuje krevní skupinu B?", options: ["D-galaktóza na konci řetězce", "Fibrinogen", "Transferin"], correct: 0 },
+        { q: "Které protilátky má člověk se skupinou 0 v krevní plazmě?", options: ["Anti-A i anti-B", "Pouze anti-A", "Žádné"], correct: 0 },
+        { q: "Které protilátky má člověk se skupinou AB v plazmě?", options: ["Žádné (anti-A ani anti-B)", "Anti-A i anti-B", "Pouze anti-D"], correct: 0 },
+        { q: "Který antigen je nejvýznamnější v systému Rh (RhD)?", options: ["Antigen D", "Antigen Kell", "Antigen Duffy"], correct: 0 },
+        { q: "Co je to akutní hemolytická transfuzní reakce?", options: ["Rychlá destrukce transfundovaných erytrocytů (často při záměně AB0)", "Alergická kopřivka po podání plazmy", "Pozdní vzestup feritinu"], correct: 0 },
+        { q: "Co znamená zkratka TRALI?", options: ["Transfuzí vyvolané akutní poškození plic", "Transfuzí vyvolaná hyperkalémie", "Chronická trombocytopenie po transfuzi"], correct: 0 },
+        { q: "Co znamená zkratka TACO?", options: ["Oběhové přetížení spojené s transfuzí", "Autoimunitní hemolýza po očkování", "Nedostatek vitaminu B12"], correct: 0 },
+        { q: "Jak se nazývá zkouška slučitelnosti před transfuzí erytrocytů?", options: ["Křížová zkouška (test kompatibility)", "Schirmerův test", "Coombsův nepřímý test na moči"], correct: 0 },
+        { q: "Jaká plazma je univerzální pro dospělé příjemce při nutnosti okamžité transfuze (pokud není známa skupina)?", options: ["AB", "0", "A"], correct: 0 },
+        { q: "Jaké erytrocyty se volí jako nouzové, pokud není známa krevní skupina příjemce?", options: ["0 negativní (dle lokálních doporučení a dostupnosti)", "AB pozitivní", "B pozitivní"], correct: 0 },
+        { q: "Co je to hemolytické onemocnění novorozence (HDN)?", options: ["Imunitní rozpad erytrocytů plodu/novorozence mateřskými protilátkami", "Vrozený nedostatek trombocytů u matky", "Deficit faktoru IX u otce"], correct: 0 },
+        { q: "Jak se preventivně snižuje riziko RhD aloimunizace u RhD negativní těhotné ženy?", options: ["Podáním anti-D imunoglobulinu", "Transfuzí čerstvě zmražené plazmy", "Podáním železa per os"], correct: 0 },
+        { q: "Co je to autologní transfuze?", options: ["Podání vlastní krve pacienta", "Podání krve od cizího dárce", "Podání koncentrátu fibrinogenu"], correct: 0 },
+        { q: "Jaká je hlavní funkce čerstvě zmražené plazmy (FFP)?", options: ["Doplnění koagulačních faktorů", "Zvýšení počtu retikulocytů", "Léčba sideropenie"], correct: 0 },
+        { q: "Při jaké teplotě se běžně skladují erytrocytární koncentráty v chladničce?", options: ["2–6 °C", "-20 °C", "37 °C"], correct: 0 },
+        { q: "Při jaké teplotě a za jakého pohybu se běžně skladují trombocytární koncentráty?", options: ["20–24 °C za stálého šetrného třepání", "2–6 °C v klidu", "-80 °C"], correct: 0 },
+        { q: "Jak se nazývá odstranění leukocytů z transfuzního přípravku?", options: ["Leukodeplece", "Iradiace", "Kryoprezervace"], correct: 0 },
+        { q: "Proč se u vybraných rizikových pacientů provádí ozáření (iradiace) transfuzních přípravků?", options: ["K prevenci potransfuzní reakce štěpu proti hostiteli (TA-GVHD)", "Ke zvýšení obsahu železa", "Ke zkrácení doby expirace"], correct: 0 },
+        { q: "Který krevní systém zahrnuje antigeny K (Kell) a k?", options: ["Kell systém", "Lewis systém", "MNS systém"], correct: 0 },
+        { q: "Jaká chromozomální translokace je typická pro chronickou myeloidní leukémii (CML)?", options: ["t(9;22) – Filadelfský chromozom", "t(15;17)", "t(8;14)"], correct: 0 },
+        { q: "Jaký fúzní gen vzniká při translokaci t(9;22)?", options: ["BCR-ABL1", "PML-RARA", "MYC-IGH"], correct: 0 },
+        { q: "Která mutace je nejčastější u pravé polycytémie (PV)?", options: ["JAK2 V617F", "TP53", "NPM1"], correct: 0 },
+        { q: "Co je typické pro pravou polycytémii (PV)?", options: ["Zvýšená erytropoéza nezávislá na EPO, často s leukocytózou a trombocytózou", "Izolovaná aplazie kostní dřeně", "Deficit faktoru VIII"], correct: 0 },
+        { q: "Jak se nazývá chronické myeloproliferativní onemocnění s výraznou fibrózou dřeně a „slzičkovitými“ erytrocyty?", options: ["Primární myelofibróza", "Esenciální trombocytémie", "Akutní promyelocytární leukémie"], correct: 0 },
+        { q: "Co je esenciální trombocytémie (ET)?", options: ["Trvalé zvýšení počtu trombocytů při vyloučení reaktivních a jiných příčin", "Nedostatek krevních destiček pod 10 × 10⁹/l", "Nádor plazmatických buněk"], correct: 0 },
+        { q: "Jaká je minimální hranice blastů v kostní dřeni nebo periferní krvi pro diagnózu akutní leukémie (dle klasických kritérií)?", options: ["20 % (s výjimkou některých specifických genetických jednotek)", "1 %", "80 %"], correct: 0 },
+        { q: "Která akutní leukémie je silně asociována s translokací t(15;17) a rizikem DIC?", options: ["Akutní promyelocytární leukémie (APL)", "Chronická lymfatická leukémie (CLL)", "Vlasatobuněčná leukémie"], correct: 0 },
+        { q: "Jaký typ buněk se hromadí u chronické lymfatické leukémie (CLL)?", options: ["Klonální malé zralé B-lymfocyty", "Megakaryoblasty", "Eozinofilní myelocyty"], correct: 0 },
+        { q: "Jak se nazývá „stínování“ lymfocytů v nátěru periferní krve typické pro CLL?", options: ["Gumprechtovy stíny", "Heinzova tělíska", "Pappenheimerova tělíska"], correct: 0 },
+        { q: "Co je mnohočetný myelom?", options: ["Maligní proliferace klonálních plazmatických buněk v kostní dřeni", "Nádor erytropoetických buněk sleziny", "Virová infekce megakaryocytů"], correct: 0 },
+        { q: "Jaká zkratka shrnuje typické orgánové projevy mnohočetného myelomu?", options: ["CRAB (kalcium, renální postižení, anémie, kostní léze)", "TORCH", "FAST"], correct: 0 },
+        { q: "Jak se nazývá monoklonální imunoglobulin produkovaný myelomovými buňkami?", options: ["Paraprotein (M-komponenta)", "Kryoglobulin", "Fibrinogen"], correct: 0 },
+        { q: "Co jsou Bence-Jonesovy bílkoviny?", options: ["Monoklonální lehké řetězce imunoglobulinů v moči", "Glykované hemoglobiny", "Koagulační faktory"], correct: 0 },
+        { q: "Který lymfom je charakterizován přítomností Reed-Sternbergových buněk?", options: ["Hodgkinův lymfom", "Burkittův lymfom", "Folikulární lymfom"], correct: 0 },
+        { q: "Která translokace je typická pro Burkittův lymfom?", options: ["t(8;14) s aktivací MYC", "t(11;14)", "t(14;18)"], correct: 0 },
+        { q: "Co je Waldenströmova makroglobulinémie?", options: ["Lymfoplazmocytární lymfom produkující monoklonální IgM", "Akutní myeloidní leukémie", "Vrozená spherocytóza"], correct: 0 },
+        { q: "Jaký je hlavní klinický důsledek vysoké hladiny IgM u Waldenströmovy makroglobulinémie?", options: ["Syndrom hyperviskozity", "Sideropenie", "Deficit vitaminu K"], correct: 0 },
+        { q: "Co je to myelodysplastický syndrom (MDS)?", options: ["Neefektivní krvetvorba s cytopeniemi a rizikem transformace do AML", "Autoimunitní trombocytopenie po viróze", "Nedostatek kyseliny listové"], correct: 0 },
+        { q: "Jak se nazývají prstencové sideroblasty v kostní dřeni?", options: ["Erytroblasty s nadbytkem železa v mitochondriích kolem jádra", "Neutrofily s hypersegmentovaným jádrem", "Lymfocyty s vakuolami"], correct: 0 },
+        { q: "Který typ leukémie je nejčastější u dětí?", options: ["Akutní lymfoblastická leukémie (ALL)", "Chronická myeloidní leukémie (CML)", "Vlasatobuněčná leukémie"], correct: 0 },
+        { q: "Jak se nazývá postupné zvětšování lymfatických uzlin, jater a sleziny?", options: ["Lymfadenopatie a hepatosplenomegalie", "Trombocytopenie a leukopenie", "Anizocytóza a poikilocytóza"], correct: 0 },
+        { q: "Co jsou tzv. B-příznaky u lymfomů?", options: ["Horečka, noční pocení a nevysvětlitelný úbytek hmotnosti", "Žloutenka, tmavá moč a svědění kůže", "Epistaxe, hematurie a petechie"], correct: 0 },
+        { q: "Která metoda je zlatým standardem pro definitivní klasifikaci lymfomu?", options: ["Histologické a imunohistochemické vyšetření excidované uzliny", "Pouhý krevní obraz", "Vyšetření močového sedimentu"], correct: 0 },
+        { q: "Co je to splenektomie?", options: ["Chirurgické odstranění sleziny", "Punkce kostní dřeně", "Aferéza trombocytů"], correct: 0 },
+        { q: "Jaký je hlavní infekční rizikový profil po splenektomii?", options: ["Zvýšené riziko fulminantních infekcí opouzdřenými bakteriemi", "Výhradně plísňové infekce nehtů", "Nízké riziko bakteriálních infekcí"], correct: 0 },
+        { q: "Které očkování je doporučeno u pacientů po splenektomii?", options: ["Proti pneumokokům, meningokokům a Haemophilus influenzae typu b", "Pouze proti vzteklině", "Žádné očkování není vhodné"], correct: 0 },
+        { q: "Co je to transplantace krvetvorných kmenových buněk (HSCT)?", options: ["Obnova krvetvorby po myeloablativní/redukované přípravě", "Podání koncentrátu fibrinogenu", "Diagnostická trepanobiopsie"], correct: 0 },
+        { q: "Jaký je rozdíl mezi autologní a alogenní HSCT?", options: ["Autologní využívá vlastní buňky pacienta, alogenní buňky dárce", "Alogenní nevyžaduje imunosupresi", "Autologní vždy způsobuje GVHD"], correct: 0 },
+        { q: "Co je GVHD (reakce štěpu proti hostiteli)?", options: ["Imunitní reakce dárcovských lymfocytů proti tkáním příjemce", "Odmítnutí transfuze erytrocytů protilátkami anti-A", "Nedostatek erytropoetinu u selhání ledvin"], correct: 0 },
+        { q: "Jak se nazývá přítomnost erytrocytů různých velikostí?", options: ["Anizocytóza", "Polychromázie", "Basofilní tečkování"], correct: 0 },
+        { q: "Jak se nazývá přítomnost erytrocytů různých tvarů?", options: ["Poikilocytóza", "Leukocytóza", "Trombocytóza"], correct: 0 },
+        { q: "Co jsou schistocyty?", options: ["Fragmentované erytrocyty (např. při mikroangiopatické hemolýze)", "Velké zralé monocyty", "Granula v eozinofilech"], correct: 0 },
+        { q: "Co jsou Howell-Jollyho tělíska?", options: ["Zbytky DNA v erytrocytech (často po splenektomii / hyposplenismu)", "Srážecí vlákna trombinu", "Zbytky hladkého endoplazmatického retikula"], correct: 0 },
+        { q: "Co jsou Heinzova tělíska?", options: ["Precipitáty denaturovaného hemoglobinu (např. u deficitu G6PD)", "Krystaly kyseliny močové", "Jádra megakaryocytů"], correct: 0 },
+        { q: "Jaká enzymopatie erytrocytů vede k epizodám hemolýzy po oxidačním stresu?", options: ["Deficit glukózo-6-fosfátdehydrogenázy (G6PD)", "Deficit laktátdehydrogenázy", "Deficit faktorů VIII a IX"], correct: 0 },
+        { q: "Jak se nazývá vrozená porucha membrány erytrocytů s kulovitými buňkami?", options: ["Dědičná sférocytóza", "Perniciózní anémie", "Fanconiho anémie"], correct: 0 },
+        { q: "Jaký je typický nález u megaloblastové anémie v periferním nátěru?", options: ["Makroovalocyty a hypersegmentované neutrofily", "Schistocyty a sférocyty", "Rouleaux formace s plazmocyty"], correct: 0 },
+        { q: "Co znamená „penízkování“ (rouleaux) erytrocytů?", options: ["Řazení erytrocytů do „sloupečků“ (často při hyperproteinémii / paraproteinémii)", "Shlukování trombocytů kolem monocytů", "Agrese leukocytů v kapiláře"], correct: 0 },
+        { q: "Které antikoagulantium se používá v odběrových zkumavkách pro krevní obraz (CBC)?", options: ["K₂EDTA / K₃EDTA", "Citrát sodný v poměru 1:9", "Fluorid sodný"], correct: 0 },
+        { q: "Které antikoagulantium se standardně používá pro koagulační vyšetření (PT, aPTT)?", options: ["Citrát sodný (typicky 3,2 % / 0,109 M)", "EDTA", "Heparin lithný"], correct: 0 },
+        { q: "Co je pseudotrombocytopenie?", options: ["Falešně nízký počet trombocytů v přístroji (nejčastěji vlivem EDTA shluků)", "Vrozené chybění megakaryocytů", "Zvýšení počtu trombocytů po jídle"], correct: 0 },
+        { q: "Jak se obvykle ověřuje pseudotrombocytopenie?", options: ["Mikroskopickým hodnocením nátěru a případně odběrem do citrátu/jiného antikoagulancia", "Podáním vitaminu K", "Opakováním sedimentace FW"], correct: 0 },
+        { q: "Co vyšetřuje průtoková cytometrie (flow cytometry) v hematologii?", options: ["Imunofenotypizaci buněk podle povrchových a vnitrobuněčných znaků", "Rychlost srážení plazmy v sekundách", "Celkový obsah železa v játrech"], correct: 0 },
+        { q: "K čemu slouží trepanobiopsie kostní dřeně?", options: ["K hodnocení architektury, buněčnosti, fibrózy a infiltrace dřeně", "Ke stanovení krevní skupiny AB0", "K měření hladiny D-dimerů"], correct: 0 },
+        { q: "Co je to aspirace kostní dřeně (sternální/cristální punkce)?", options: ["Odběr tekuté dřeně pro cytologii a genetická/cytometrická vyšetření", "Odstranění sleziny", "Vyšetření koagulačních časů"], correct: 0 },
+        { q: "Jaký parametr nejlépe odliší regenerační (reaktivní) dřeň od hyporegenerační při anémii?", options: ["Počet / index retikulocytů", "Hladina cholesterolu", "Krevní tlak"], correct: 0 },
+        { q: "Který marker hemolýzy je typicky zvýšený v séru?", options: ["Laktátdehydrogenáza (LDH)", "Troponin I", "Amyláza"], correct: 0 },
+        { q: "Který typ bilirubinu roste převážně při nekomplikované hemolýze?", options: ["Nekonjugovaný (nepřímý) bilirubin", "Pouze konjugovaný bilirubin", "Žádný bilirubin se nemění"], correct: 0 },
+        { q: "Co je paroxysmální noční hemoglobinurie (PNH)?", options: ["Získaná porucha GPI kotvy vedoucí ke zvýšené citlivosti erytrocytů ke komplementu", "Vrozený deficit faktoru VIII", "Chronická infekce erytrocytů"], correct: 0 },
+        { q: "Co je to aplastická anémie?", options: ["Hypocelulární kostní dřeň s pancytopenií", "Nadprodukce erytropoetinu ledvinami", "Zvýšená hladina fibrinogenu"], correct: 0 },
+        { q: "Která choroba je charakterizována přítomností Howell-Jollyho tělísek bez anamnézy operace?", options: ["Funkční asplenie / hyposplenismus", "Esenciální trombocytémie", "Deficit vitaminu B12"], correct: 0 },
+        { q: "Jak se nazývá zvýšený počet eozinofilů v krvi?", options: ["Eozinofilie", "Bazopenie", "Monocytopenie"], correct: 0 },
+        { q: "Který stav může vést k sekundární (reaktivní) erytrocytóze?", options: ["Chronická hypoxie (např. CHOPN, pobyt ve vysoké nadmořské výšce)", "Deficit železa", "Autoimunitní hemolýza"], correct: 0 },
+        { q: "Co je to kryoglobulinémie?", options: ["Přítomnost imunoglobulinů, které precipitují při nízkých teplotách", "Nedostatek vitaminu K", "Zvýšený počet retikulocytů po transfuzi"], correct: 0 },
+        { q: "Který koagulační test je typicky prodloužený při deficitu faktoru VIII (hemofilie A)?", options: ["aPTT", "INR", "Trombinový čas"], correct: 0 },
+        { q: "Jaký je hlavní rozdíl mezi petechiemi a velkými hlubokými hematomy v kloubech (hemartrózy)?", options: ["Petechie jsou typické pro poruchy destiček/cév, hemartrózy pro plazmatické koagulopatie", "Oba nálezy jsou výhradně při nedostatku železa", "Hemartrózy znamenají vždy krevní skupinu 0"], correct: 0 },
+        { q: "Co znamená zkratka ITP (imunitní trombocytopenie)?", options: ["Získaná destrukce a snížená tvorba trombocytů autoprotilátkami", "Vrozená porucha syntézy hemu", "Zvýšené srážení v žilním systému"], correct: 0 },
+        { q: "Jak se nazývá trombotická mikroangiopatie se závažným deficitem ADAMTS13?", options: ["Trombotická trombocytopenická purpura (TTP)", "Hemofilie B", "Pravá polycytémie"], correct: 0 },
+        { q: "Co je to ferokinetika / saturace transferinu?", options: ["Poměr sérového železa k celkové vazebné kapacitě železa (TIBC)", "Počet trombocytů v mikrolitru", "Doba krvácení po vpichu"], correct: 0 },
+        { q: "Jak se nazývá zvýšený počet erytrocytů v krevním obraze?", options: ["Erytropenie", "Erytrocytóza", "Leukopenie"], correct: 1 },
+        { q: "Která složka krevního obrazu udává průměrné množství hemoglobinu v jednom erytrocytu?", options: ["MCH", "MCHC", "RDW"], correct: 0 },
+        { q: "Co znamená zkratka MCHC?", options: ["Střední objem erytrocytu", "Střední koncentrace hemoglobinu v erytrocytu", "Počet trombocytů na litr"], correct: 1 },
+        { q: "Který parametr pomáhá odlišit sideropenickou anémii od talasemického traitu?", options: ["MCV a RDW spolu s hladinou feritinu", "Pouze aPTT", "Hodnota INR"], correct: 0 },
+        { q: "Jaká je typická hodnota feritinu u rozvinuté sideropenie (bez zánětu)?", options: ["Nízká", "Extrémně vysoká", "Vždy nad 1000 µg/l"], correct: 0 },
+        { q: "Který stav může falešně zvýšit hladinu feritinu i přes nedostatek železa?", options: ["Akutní nebo chronický zánět (protein akutní fáze)", "Dárcovství krve", "Deficit vitaminu K"], correct: 0 },
+        { q: "Jaká je hlavní příčina megaloblastové anémie kromě deficitu vitaminu B12?", options: ["Deficit kyseliny listové (folátu)", "Nadbytek vitaminu C", "Deficit faktoru XII"], correct: 0 },
+        { q: "Který neurologický příznak je typičtější pro deficit vitaminu B12 než pro deficit folátu?", options: ["Parestezie a poruchy hlubokého čití (funikulární myelóza)", "Izolovaná bolest hlavy po kávě", "Zelené zbarvení kůže"], correct: 0 },
+        { q: "Který metabolit roste v krvi/moči při deficitu vitaminu B12, ale ne u izolovaného deficitu folátu?", options: ["Kyselina methylmalonová", "Kyselina močová", "Kreatinin"], correct: 0 },
+        { q: "Co je to hemolyticko-uremický syndrom (HUS)?", options: ["Mikroangiopatická hemolytická anémie, trombocytopenie a akutní poškození ledvin", "Vrozený deficit faktoru VIII", "Chronická lymfatická leukémie"], correct: 0 },
+        { q: "Jaký je hlavní rozdíl mezi teplou a chladovou autoimunitní hemolytickou anémií?", options: ["Optimální teplota vazby autoprotilátek (37 °C vs. nízké teploty)", "Teplá AIHA postihuje jen trombocyty", "Chladová AIHA je vždy dědičná"], correct: 0 },
+        { q: "Které protilátky jsou nejčastější u teplé autoimunitní hemolytické anémie?", options: ["IgG", "IgE", "IgD"], correct: 0 },
+        { q: "Které protilátky jsou typické u chladové aglutininové choroby?", options: ["IgM", "IgA", "IgE"], correct: 0 },
+        { q: "Jak se nazývá erytrocyt s centrálním vyblednutím menším než obvykle a kulovitým tvarem?", options: ["Sférocyt", "Drepanocyt", "Target cell (terčovitý erytrocyt)"], correct: 0 },
+        { q: "Co jsou terčovité erytrocyty (codocyty)?", options: ["Erytrocyty s tmavým středem a prstencem (např. u talasémií a hepatopatií)", "Fragmentované destičky", "Nezralé monocyty"], correct: 0 },
+        { q: "Jaká porucha je typická pro Pappenheimerova tělíska?", options: ["Granula obsahující železo (siderozomy) v erytrocytech", "Shluky fibrinu v plazmě", "Zbytky jádra v neutrofilech"], correct: 0 },
+        { q: "Co je to basofilní tečkování erytrocytů?", options: ["Jemné modré tečky z agregovaných ribozomů (např. otrava olovem, talasémie)", "Zvýšený počet trombocytů", "Přítomnost protilátek anti-A"], correct: 0 },
+        { q: "Který krevní element se podílí na primární hemostáze?", options: ["Trombocyty a cévní stěna", "Pouze fibrinogen", "Eozinofily"], correct: 0 },
+        { q: "Jak se nazývá proces tvorby nerozpustné síťoviny fibrinu?", options: ["Sekundární hemostáza (koagulace)", "Erytropoéza", "Fagocytóza"], correct: 0 },
+        { q: "Který enzym přeměňuje fibrinogen na fibrin?", options: ["Trombin (faktor IIa)", "Hepcidin", "Kataláza"], correct: 0 },
+        { q: "Který faktor stabilizuje fibrinovou síť příčnými vazbami?", options: ["Faktor XIIIa", "Faktor VII", "Faktor V"], correct: 0 },
+        { q: "Jak se nazývá nejčastější vrozená krvácivá choroba?", options: ["von Willebrandova choroba", "Afibrinogenémie", "Glanzmannova trombastenie"], correct: 0 },
+        { q: "Který lék může u mírné hemofilie A a von Willebrandovy choroby krátkodobě zvýšit hladinu faktoru VIII a vWF?", options: ["Desmopresin (DDAVP)", "Warfarin", "Apixaban"], correct: 0 },
+        { q: "Který koagulační inhibitor se tvoří v játrech a neutralizuje trombin i faktor Xa?", options: ["Antitrombin", "Transferin", "Ceruloplazmin"], correct: 0 },
+        { q: "Jaký je hlavní rozdíl mezi LMWH (nízkomolekulární heparin) a UFH?", options: ["LMWH má předvídatelnější farmakokinetiku a silnější anti-Xa aktivitu", "LMWH se podává výhradně perorálně", "UFH nelze neutralizovat protaminsulfátem"], correct: 0 },
+        { q: "Který laboratorní test se používá k orientačnímu sledování LMWH, pokud je nutné (např. renální insuficience)?", options: ["Anti-Xa aktivita", "Počet retikulocytů", "Hladina haptoglobinu"], correct: 0 },
+        { q: "Který faktor je aktivován v zevní koagulační cestě tkáňovým faktorem?", options: ["Faktor VII", "Faktor XII", "Faktor IX"], correct: 0 },
+        { q: "Který faktor je součástí kontaktní (vnitřní) aktivace, ale jeho deficit obvykle nezpůsobuje krvácení?", options: ["Faktor XII", "Faktor VIII", "Faktor IX"], correct: 0 },
+        { q: "Co znamená zkratka VTE (venózní tromboembolismus)?", options: ["Hluboká žilní trombóza a plicní embolie", "Vrozená neutropenie", "Autoimunitní hemolýza"], correct: 0 },
+        { q: "Který test se používá k odlišení deficitu faktoru od přítomnosti inhibitoru (např. získaného inhibitoru FVIII)?", options: ["Korekční (míchací) test plazmy", "Sedimentace FW", "Test na okultní krvácení"], correct: 0 },
+        { q: "Jak se nazývá krvácení do kůže ve formě drobných teček do 2 mm?", options: ["Petechie", "Hemartróza", "Epistaxe"], correct: 0 },
+        { q: "Co je to purpura?", options: ["Větší splývající krevní výrony v kůži a sliznicích", "Zvýšená hladina draslíku v séru", "Nedostatek kyseliny listové"], correct: 0 },
+        { q: "Jak se nazývá krvácení z nosu?", options: ["Epistaxe", "Meléna", "Hemoptýza"], correct: 0 },
+        { q: "Který faktor je cílem přímých perorálních antikoagulancií se suffixem „-xaban“?", options: ["Faktor Xa", "Faktor IIa", "Faktor V"], correct: 0 },
+        { q: "Jaký je hlavní nežádoucí účinek všech antikoagulancií?", options: ["Krvácení", "Hypoglykémie", "Bradykardie"], correct: 0 },
+        { q: "Co je to trombocytopenie?", options: ["Snížený počet krevních destiček pod dolní referenční mez", "Zvýšený počet leukocytů", "Nízký hematokrit bez poklesu destiček"], correct: 0 },
+        { q: "Při jakém počtu trombocytů je typicky výrazně zvýšené riziko spontánního krvácení?", options: ["Pod 10–20 × 10⁹/l", "Nad 450 × 10⁹/l", "Kolem 250 × 10⁹/l"], correct: 0 },
+        { q: "Jak se nazývá získaná porucha funkce destiček při uremii?", options: ["Uremická trombocytopatie (dysfunkce trombocytů)", "Leidenská mutace", "Filadelfský chromozom"], correct: 0 },
+        { q: "Který vyšetřovací postup je nezbytný před podáním transfuze erytrocytů?", options: ["Ověření totožnosti pacienta a krevní skupiny, křížová zkouška", "Pouze měření tělesné teploty", "Vyšetření močového kultivačního nálezu"], correct: 0 },
+        { q: "Jaká je nejčastější příčina febrilní nehemolytické transfuzní reakce?", options: ["Cytokiny uvolněné v přípravku nebo protilátky proti leukocytům/HLA", "Nedostatek vitaminu D", "Vysoký krevní tlak dárce"], correct: 0 },
+        { q: "Co je to alergická transfuzní reakce?", options: ["Reakce na plazmatické bílkoviny dárce (např. kopřivka, vzácně anafylaxe)", "Pomalu se rozvíjející sideropenie", "Trombóza hlubokých žil"], correct: 0 },
+        { q: "Který přípravek se podává při akutním deficitu fibrinogenu?", options: ["Fibrinogenový koncentrát nebo kryoprecipitát (dle dostupnosti)", "Erytrocytární koncentrát", "Anti-D imunoglobulin"], correct: 0 },
+        { q: "Co je to aferéza?", options: ["Odběr vybrané složky krve s vrácením zbytku dárci/pacientovi", "Sterilizace odběrové jehly", "Barvení krevního nátěru"], correct: 0 },
+        { q: "Který antigen je důležitý u pacientů s deficitem IgA při riziku anafylaxe po transfuzi?", options: ["Imunoglobulin A (IgA)", "Faktor IX", "Haptoglobin"], correct: 0 },
+        { q: "Jak se nazývá transfuzní komplikace spojená s masivní transfuzí a poklesem ionizovaného vápníku?", options: ["Hypokalcémie (citrátová toxicita)", "Hyperkalcemie z železa", "Polyglobulie"], correct: 0 },
+        { q: "Co je to aloimunizace?", options: ["Tvorba protilátek proti cizím antigenům téhož druhu", "Tvorba autoprotilátek proti vlastním tkáním", "Vrozený nedostatek železa"], correct: 0 },
+        { q: "Která laboratorní metoda určuje krevní skupinu AB0 a RhD?", options: ["Aglutinační testy (gelová nebo mikrodestičková technika)", "Elektrokardiografie", "Spirometrie"], correct: 0 },
+        { q: "Co znamená zkratka DAT (přímý antiglobulinový test)?", options: ["Průkaz protilátek nebo komplementu navázaných přímo na erytrocytech pacienta", "Stanovení počtu trombocytů v moči", "Měření doby srážení v kapiláře"], correct: 0 },
+        { q: "Co znamená zkratka IAT (nepřímý antiglobulinový test)?", options: ["Průkaz volných protilátek proti erytrocytům v séru/plazmě", "Stanovení hladiny feritinu", "Počet megakaryocytů"], correct: 0 },
+        { q: "Jaké je hlavní riziko opakovaných transfuzí erytrocytů bez chelatace?", options: ["Sekundární hemochromatóza (přetížení železem)", "Hypotermie trvající měsíce", "Ztráta krevní skupiny 0"], correct: 0 },
+        { q: "Co je to imunitní trombocytopenická purpura (ITP) u dospělých?", options: ["Nejčastěji chronický průběh vyžadující individuální léčbu dle krvácení a počtu destiček", "Vždy vyléčitelná pouze antibiotiky", "Choroba výhradně novorozenců"], correct: 0 },
+        { q: "Který lék patří mezi první linii léčby akutního vzplanutí ITP?", options: ["Kortikosteroidy", "Warfarin", "Protaminsulfát"], correct: 0 },
+        { q: "Jak se nazývá nádorové onemocnění charakterizované přítomností „vlasatých“ B-lymfocytů?", options: ["Hairy cell leukemia (vlasatobuněčná leukémie)", "Chronická myeloidní leukémie", "Esenciální trombocytémie"], correct: 0 },
+        { q: "Který typ leukémie je spojen s rychlým nástupem a vysokým podílem nezralých blastů?", options: ["Akutní leukémie", "Chronická lymfatická leukémie", "Primární myelofibróza"], correct: 0 },
+        { q: "Co je to cytogenetika v hematologii?", options: ["Vyšetření chromozomů a jejich numerických/strukturálních změn", "Měření krevního tlaku", "Barvení močového sedimentu"], correct: 0 },
+        { q: "Co je to FISH (fluorescenční in situ hybridizace)?", options: ["Molekulárně-cytogenetická metoda k detekci specifických translokací/delecí", "Metoda počítání retikulocytů", "Způsob skladování plazmy"], correct: 0 },
+        { q: "Jak se nazývá léčba CML pomocí cílených inhibitorů tyrozinkinázy (TKI)?", options: ["Cílená biologická/molekulární léčba (např. imatinib)", "Pouze venepunkce", "Podávání vitaminu K"], correct: 0 },
+        { q: "Který výkon se používá u pravé polycytémie ke snížení hematokritu?", options: ["Venepunkce (flebotomie)", "Splenektomie jako první volba", "Hemodialýza"], correct: 0 },
+        { q: "Co je to leukemoidní reakce?", options: ["Výrazná reaktivní leukocytóza (často > 50 × 10⁹/l) napodobující leukémii", "Nedostatek všech krevních řad", "Vrozená porucha srážení"], correct: 0 },
+        { q: "Jak se nazývá nález nezralých myeloidních i erytroidních buněk v periferní krvi?", options: ["Leukoerytroblastóza", "Trombocytopenie", "Hypochromie"], correct: 0 },
+        { q: "Co je to myelofibróza?", options: ["Zmnožení kolagenních/retikulinových vláken v kostní dřeni", "Zvýšená hladina albuminozní moči", "Deficit faktoru VII"], correct: 0 },
+        { q: "Který orgán často přebírá krvetvorbu u pokročilé myelofibrózy (extramedulární hematopoéza)?", options: ["Slezina (a játra)", "Štítná žláza", "Močový měchýř"], correct: 0 },
+        { q: "Jak se nazývá lymfom s pomalým, indolentním průběhem a translokací t(14;18)?", options: ["Folikulární lymfom", "Burkittův lymfom", "Difuzní velkobuněčný B-lymfom"], correct: 0 },
+        { q: "Který lymfom je nejčastějším typem nehodgkinského lymfomu u dospělých?", options: ["Difuzní velkobuněčný B-lymfom (DLBCL)", "Hodgkinův lymfom", "Hairy cell leukemia"], correct: 0 },
+        { q: "Které vyšetření se používá ke stagingu a hodnocení léčebné odpovědi u FDG-avidních lymfomů?", options: ["PET/CT", "Spirometrie", "Audiometrie"], correct: 0 },
+        { q: "Co je to monoklonální gamapatie nejistého významu (MGUS)?", options: ["Přítomnost M-komponenty bez orgánového poškození splňujícího kritéria myelomu", "Akutní hemolytická krize", "Nedostatek vitaminu B12"], correct: 0 },
+        { q: "Jaká je hlavní příčina renálního selhání u mnohočetného myelomu?", options: ["Poškození tubulů lehkými řetězci (cast nephropathy), hyperkalcémie a dehydratace", "Deficit faktoru VIII", "Otrava železem"], correct: 0 },
+        { q: "Jak se nazývá přítomnost amyloidních fibril v tkáních (často u plazmocelulárních diskrazií)?", options: ["Amyloidóza", "Sférocytóza", "Neutropenie"], correct: 0 },
+        { q: "Co je to neutropenická horečka?", options: ["Akutní stav vyžadující okamžitou empirickou antibiotickou léčbu", "Běžné nachlazení bez rizika", "Zvýšení počtu trombocytů po cvičení"], correct: 0 },
+        { q: "Jaký růstový faktor stimuluje tvorbu neutrofilů?", options: ["G-CSF (granulocyte colony-stimulating factor)", "EPO", "Hepcidin"], correct: 0 },
+        { q: "Co je to agranulocytóza?", options: ["Extrémně nízký počet granulocytů (zejména neutrofilů)", "Zvýšená hladina hemoglobinu", "Přítomnost retikulocytů v moči"], correct: 0 },
+        { q: "Jaká je typická změna neutrofilů u sepse?", options: ["Toxická granulace a Döhleho tělíska", "Ztráta všech antigenů AB0", "Změna tvaru na srpek"], correct: 0 },
+        { q: "Co je to Pelger-Huëtova anomálie?", options: ["Vrozená (nebo získaná) hyposegmentace jader neutrofilů", "Nadbytek trombocytů", "Nedostatek transferinu"], correct: 0 },
+        { q: "Které buňky jsou typické pro chronickou myeloidní leukémii v periferní krvi?", options: ["Celé spektrum myeloidní řady včetně myelocytů a metamyelocytů", "Pouze zralé erytrocyty", "Plazmatické buňky s M-komponentou"], correct: 0 },
+        { q: "Jak se nazývá syndrom nádorového rozpadu (TLS)?", options: ["Metabolická komplikace po rozpadu nádorových buněk (hyperkalémie, hyperfosfatémie, hyperurikémie, hypokalcémie)", "Vrozený deficit faktoru IX", "Chronická sideropenie"], correct: 0 },
+        { q: "Co je to krevní nátěr (diferenciální rozpočet)?", options: ["Mikroskopické vyšetření morfologie krevních elementů", "Měření krevního tlaku v paži", "Stanovení hladiny glukózy"], correct: 0 },
+        { q: "Jaká je hlavní výhoda automatického analyzátoru krevního obrazu?", options: ["Rychlost, reprodukovatelnost a přesné počty buněk", "Nahrazuje nutnost morfologické kontroly u všech patologií", "Zjišťuje krevní skupinu z potu"], correct: 0 },
+        { q: "Co je to sedimentace erytrocytů (FW / ESR)?", options: ["Nespecifický ukazatel zánětu nebo změn plazmatických bílkovin", "Přímý test srážení krve", "Měření saturace kyslíkem"], correct: 0 },
+        { q: "Který faktor ovlivňuje FW (ESR) kromě fibrinogenu?", options: ["Počet a tvar erytrocytů (např. anémie ji zrychluje)", "Hladina draslíku v moči", "Krevní skupina Rh"], correct: 0 },
+        { q: "Co je to elektroforéza sérových bílkovin (ELFO)?", options: ["Oddělení bílkovin podle náboje a velikosti (albumin, α, β, γ frakce)", "Vyšetření genetické mutace JAK2", "Počítání trombocytů v komoře"], correct: 0 },
+        { q: "Jak se nazývá imunofixace?", options: ["Metoda k upřesnění typu těžkého a lehkého řetězce monoklonálního imunoglobulinu", "Sterilizace odběrové zkumavky", "Měření délky života erytrocytu"], correct: 0 },
+        { q: "Který parametr je součástí vyšetření metabolismu železa spolu s feritinem?", options: ["Sérové železo, transferin a saturace transferinu", "D-dimery a INR", "Počet bazofilů"], correct: 0 },
+        { q: "Jaká je typická kombinace u hemochromatózy?", options: ["Vysoký feritin a vysoká saturace transferinu", "Nízký feritin a nízký transferin", "Nízký hemoglobin bez železa"], correct: 0 },
+        { q: "Co je to dědičná hemochromatóza?", options: ["Nejčastěji autozomálně recesivní porucha vedoucí k nadměrnému vstřebávání železa", "Vrozený nedostatek trombocytů", "Porucha syntézy fibrinogenu"], correct: 0 },
+        { q: "Jaká je hlavní léčba nekomplikované dědičné hemochromatózy?", options: ["Pravidelné terapeutické venepunkce (flebotomie)", "Podávání železa per os", "Transfuze plazmy"], correct: 0 },
+        { q: "Co je to talasemický major (Cooleyova anémie)?", options: ["Závažná β-talasémie vyžadující pravidelné transfuze", "Mírný nedostatek vitaminu B12", "Získaná trombocytopenie"], correct: 0 },
+        { q: "Jaká mutace je nejčastější u dědičné hemochromatózy v Evropě?", options: ["C282Y v genu HFE", "BCR-ABL1", "PML-RARA"], correct: 0 },
+        { q: "Co je to srpkovitá krize?", options: ["Akutní vazo-okluzivní nebo hemolytická epizoda při polymerizaci HbS", "Nadbytek trombocytů po operaci", "Deficit faktoru XII"], correct: 0 },
+        { q: "Který lék se používá ke snížení frekvence bolestivých krizí u srpkovité anémie?", options: ["Hydroxyurea (hydroxykarbamid) zvyšující HbF", "Warfarin", "Protaminsulfát"], correct: 0 },
+        { q: "Co je to hemoglobinopatie?", options: ["Genetická porucha struktury globinových řetězců hemoglobinu", "Zánět lymfatických uzlin", "Nedostatek vitaminu K"], correct: 0 },
+        { q: "Jak se nazývá vyšetření frakcí hemoglobinu (HbA, HbA2, HbF)?", options: ["HPLC nebo kapilární elektroforéza hemoglobinu", "Koagulační panel", "Křížová zkouška"], correct: 0 },
+        { q: "Který stav je typický pro chronické onemocnění ledvin v hematologii?", options: ["Normocytární anémie při snížené produkci erytropoetinu", "Extrémní trombocytóza nad 2000 × 10⁹/l", "Vrozená sférocytóza"], correct: 0 },
+        { q: "Co je to trombofilní stav?", options: ["Zvýšená náchylnost k trombóze", "Neschopnost tvořit krevní destičky", "Úplná absence hemoglobinu"], correct: 0 },
+        { q: "Který přirozený inhibitor srážení je vrozeně deficitní u vzácných trombofilií?", options: ["Protein C, protein S nebo antitrombin", "Faktor VIII", "Haptoglobin"], correct: 0 },
+        { q: "Co je to získaná hemofilie?", options: ["Autoimunitní tvorba protilátek proti koagulačnímu faktoru (nejčastěji VIII)", "Vrozený nadbytek fibrinogenu", "Zánět sleziny"], correct: 0 },
+        { q: "Který lék se používá jako antidotum u pacientů léčených inhibitory faktoru Xa při život ohrožujícím krvácení (dle dostupnosti a indikace)?", options: ["Andexanet alfa (případně PCC dle doporučení)", "Kyselina listová", "Desmopresin u všech pacientů"], correct: 0 },
+        { q: "Co je to PCC (koncentrát protrombinového komplexu)?", options: ["Přípravek obsahující koagulační faktory závislé na vitaminu K", "Koncentrát erytrocytů", "Roztok železa"], correct: 0 },
+        { q: "Jaký je hlavní cíl profylaxe VTE u hospitalizovaných pacientů?", options: ["Snížení rizika hluboké žilní trombózy a plicní embolie", "Zvýšení krevního tlaku", "Změna krevní skupiny"], correct: 0 },
+        { q: "Která metoda je základním zobrazovacím vyšetřením pro podezření na HŽT dolních končetin?", options: ["Kompresivní ultrasonografie (dopplerovský ultrazvuk)", "Rentgen lebky", "Elektromyografie"], correct: 0 },
+        { q: "Co je to krevní banka / transfuzní oddělení?", options: ["Pracoviště zajišťující odběr, zpracování, vyšetření, skladování a výdej transfuzních přípravků", "Laboratoř pro mikrobiologii stolice", "Oddělení rehabilitace"], correct: 0 }
     ];
 
     const questionsByLevel = {
-        beginner: beginnerQuestions,
-        intermediate: intermediateQuestions,
-        pro: proQuestions
+        beginner: allQuestions,
+        intermediate: allQuestions,
+        pro: allQuestions
     };
 
     const STORAGE_KEYS = {
@@ -947,6 +901,28 @@
     const continueBtn = document.getElementById('continueBtn');
     const confettiCanvas = document.getElementById('confettiCanvas');
     const confettiCtx = confettiCanvas.getContext('2d');
+
+    function attachPressAnimation(el) {
+        if (!el || el.dataset.pressBound) return;
+        el.dataset.pressBound = '1';
+
+        const pressOn = () => {
+            if (el.disabled) return;
+            el.classList.add('is-pressed');
+        };
+        const pressOff = () => {
+            el.classList.remove('is-pressed');
+        };
+
+        el.addEventListener('pointerdown', pressOn);
+        el.addEventListener('pointerup', pressOff);
+        el.addEventListener('pointerleave', pressOff);
+        el.addEventListener('pointercancel', pressOff);
+    }
+
+    function bindStaticButtonAnimations() {
+        document.querySelectorAll('button').forEach(attachPressAnimation);
+    }
 
     function updateQuizProgressBar() {
         if (!currentQuestions.length) {
@@ -1057,9 +1033,7 @@
     }
 
     function drawQuestions(count, level) {
-        const pool = questionsByLevel[level] || beginnerQuestions;
-        if (!pool.length) return [];
-
+        const pool = questionsByLevel[level] || allQuestions;
         const deckKey = STORAGE_KEYS.deckPrefix + (level || 'default');
         let deck = [];
         try {
@@ -1180,6 +1154,7 @@
         bottomArea.className = 'bottom-area';
         feedbackHeader.className = 'feedback-header';
         continueBtn.className = 'continue-btn';
+        continueBtn.classList.remove('is-pressed');
         continueBtn.disabled = true;
     }
 
@@ -1227,13 +1202,6 @@
     }
 
     function startQuiz() {
-        const pool = questionsByLevel[selectedLevel] || [];
-        if (!pool.length) {
-            alert('Pro tuto úroveň zatím nejsou připraveny otázky.');
-            goToLevel();
-            return;
-        }
-
         correctScore = 0;
         wrongScore = 0;
         resultsCommitted = false;
@@ -1261,6 +1229,7 @@
             btn.className = 'option-btn';
             btn.textContent = opt;
             btn.onclick = () => checkAnswer(idx, btn);
+            attachPressAnimation(btn);
             quizOptions.appendChild(btn);
         });
     }
@@ -1272,7 +1241,10 @@
 
         const q = currentQuestions[currentIndex];
         const allBtns = quizOptions.querySelectorAll('.option-btn');
-        allBtns.forEach(b => b.disabled = true);
+        allBtns.forEach(b => {
+            b.disabled = true;
+            b.classList.remove('is-pressed');
+        });
 
         if (selectedIndex === q.correct) {
             correctScore++;
@@ -1358,6 +1330,7 @@
         }
     }
 
+    bindStaticButtonAnimations();
     updateTopCounters();
 </script>
 
